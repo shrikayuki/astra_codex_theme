@@ -98,7 +98,9 @@ async function main(){
     await page.goto(url);
     await page.evaluate(()=>Promise.all([...document.images].map(img=>img.decode())));
     assert.equal(await page.locator('article').count(),8);
-    assert.equal(await page.locator('a').count(),17);
+    assert.equal(await page.locator('a').count(),19);
+    assert.deepEqual(await page.locator('.portable a').evaluateAll(as=>as.map(a=>a.href)),
+      ['x64','arm64'].map(arch=>release+'Qunxing-Windows-'+arch+'.zip'));
     assert.equal(await page.locator('.playback').innerText(),'播放动画');
     assert.deepEqual(await page.evaluate(()=>[window.opened,window.copied||'']),[[],'']);
     assert.deepEqual(errors,[]);

@@ -1,7 +1,7 @@
 {
   "name": "qunxing-desktop",
   "productName": "群星",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "private": true,
   "description": "群星 · GPT 龙娘桌宠",
   "main": "main.cjs",

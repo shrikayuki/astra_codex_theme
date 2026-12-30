@@ -85,6 +85,7 @@ async function run(){
     };
     await goto(url);
     await snap('Qunxing');
+    assert.equal(await page.getAttribute('#wall','src'),'media/moonrise.webp');
     await fit('desktop');
     assert.equal(await getTheme(),'nebula');
     assert.equal(await page.title(),'群星 · Codex 启动台');
@@ -152,6 +153,8 @@ async function run(){
     assert.equal(await value(),'');assert.equal(await page.textContent('#count'),'1');
     console.log('Prompt insertion, safe drafts, directory handling and encoded local deep link OK');
     await open('download');await validLinks();
+    assert.deepEqual(await page.locator('.qx-roaming a').evaluateAll(links=>links.map(a=>a.href)),
+      ['x64','arm64'].map(arch=>'https://github.com/shrikayuki/astra_codex_theme/releases/download/v'+require('../package.json').version+'/Qunxing-Windows-'+arch+'.zip'));
     const pending=page.waitForEvent('download');
     await click('[download][href="Qunxing-Codex.zip"]');
     const file=await pending;

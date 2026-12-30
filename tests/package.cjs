@@ -58,6 +58,8 @@ async function skins(){
   await dimensions(a[ma.hero],1280,380,'png');
   await dimensions(a[ma.background],1672,941,'png');
   await dimensions(a[ma.portrait],1086,1448,'png');
+  assert(a[ma.background].equals(fs.readFileSync(path.resolve(__dirname,'../artwork/moonrise.png'))));
+  assert(a[ma.portrait].equals(fs.readFileSync(path.resolve(__dirname,'../artwork/astral.png'))));
   await dimensions(a[ma.preview],640,360,'webp');
   await dimensions(b[mb.image],1920,1080,'jpeg');
 }
@@ -148,8 +150,8 @@ async function run(){
     }else assert(bytes.equals(load(file)),file+' differs');
   }
   assert.equal(Object.keys(bundle).filter(p=>p.startsWith('theme/')).length,8);
-  assert.equal(Object.keys(bundle).filter(p=>p.startsWith('wallpapers/')).length,11);
-  for(const name of ['starlight','orbit','captain','hug','momo','sweet','dream','cruise']){
+  assert.equal(Object.keys(bundle).filter(p=>p.startsWith('wallpapers/')).length,13);
+  for(const name of ['starlight','orbit','captain','hug','momo','sweet','dream','cruise','astral','moonrise']){
     const original=fs.readFileSync(path.join(__dirname,'../artwork/'+name+'.png'));
     assert(bundle['wallpapers/'+name+'.png'].equals(original));
     assert(bundle['media/'+name+'.webp'].length>0);

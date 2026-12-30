@@ -9,9 +9,8 @@
   const anchor=$('#perch'),composer=$('.composer'),input=$('#draft');
   const prefersStill=window.matchMedia('(prefers-reduced-motion: reduce)');
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-  const choose=list=>list[Math.floor(Math.random()*list.length)];
   const icon=name=>window.qunxingIcons?.(name)||'';
-  const defaults={mode:'perch',side:'right',x:.75,y:.62,size:100,bubbles:true,sound:false,hidden:false,paused:false,painted:false};
+  const defaults={mode:'perch',side:'right',x:.75,y:.62,size:100,bubbles:true,sound:false,hidden:false,paused:false,painted:false,shuffle:true};
   const config={...defaults};
   if(!desktop)try{
     const data=JSON.parse(localStorage.getItem('qunxing:buddy:v1'));
@@ -19,7 +18,7 @@
     if(data?.side==='left')config.side=data.side;
     for(const key of ['x','y'])if(Number.isFinite(data?.[key]))config[key]=clamp(data[key],0,1);
     if(Number.isFinite(data?.size))config.size=clamp(Math.round(data.size),70,135);
-    for(const key of ['bubbles','sound','hidden','paused','painted'])if(typeof data?.[key]==='boolean')config[key]=data[key];
+    for(const key of ['bubbles','sound','hidden','paused','painted','shuffle'])if(typeof data?.[key]==='boolean')config[key]=data[key];
   }catch{/* Storage can be unavailable for a file opened from disk. */}
   function save(){
     if(!desktop)try{localStorage.setItem('qunxing:buddy:v1',JSON.stringify(config))}catch{}
@@ -49,6 +48,7 @@
   const representatives=[36,9,38,39,47,41,50,43,44];
   const hasArt=typeof pet.drawArt==='function'&&Array.isArray(pet.painted)&&pet.painted.length===9;
   config.painted=hasArt&&(typeof native?.config?.painted==='boolean'?native.config.painted:config.painted);
+  if(typeof native?.config?.shuffle==='boolean')config.shuffle=native.config.shuffle;
   const choice=n=>config.painted?(rows[n]??0):n;
   const entry=n=>config.painted?pet.painted[choice(n)]:actions[n];
   const period=n=>Math.max(500,Number(entry(n)?.[1])||2400);
@@ -59,7 +59,8 @@
   let audio;
   let action=-1,elapsed=0,lastDraw=-1;
   let gesture=null,quietUntil=0;
-  let base=36,idleAt=clock()+15100,focus=false;
+  let base=36,focus=false;
+  let idle=idleLoop();
   let lastTime=0,tickId=0,timeoutId=0;
   let bubbleTimer=0,bubbleUntil=0;
   let press=null,lastTap=0,tapTimer=0;
@@ -264,7 +265,7 @@
   function setArt(value){
     if(!hasArt||value===config.painted)return;
     config.painted=value;
-    elapsed=0;lastDraw=-1;
+    idle=idleLoop();elapsed=0;lastDraw=-1;
     silence();
     if(gesture){
       gesture.line=entry(gesture.id)[2];
@@ -273,7 +274,7 @@
     save();refresh();sync();
   }
 
-  function toPose(n,delta,force=false){
+  function toPose(n,delta,force=false,position){
     if(action!==n||force){
       host.classList.toggle('qx-flipped',n===49&&config.side==='right'&&edge());
       host.dataset.art=String(config.painted);
@@ -285,7 +286,7 @@
       if(dialog?.open)sync();
     }
     const staticPose=still()||config.paused;
-    if(!staticPose)elapsed+=delta;
+    if(!staticPose)elapsed=position??(elapsed+delta);
     const fps=root.dataset.motion==='balanced'?12:24;
     const frame=staticPose?-2:Math.floor(elapsed*fps/1000);
     if(!force&&frame===lastDraw)return;
@@ -307,14 +308,33 @@
     if(config.painted)mirrorPreview();
     else if(action>=0&&!blocked)toPose(action,0,true);
   });
-  function resolve(now){
+  function idleLoop(){
+    const count=config.painted?pet.painted.length:actions.length;
+    return {id:36,time:0,draw:pet.createShuffle(count)};
+  }
+  function override(now){
     if(press?.moving)return 48;
     if(gesture&&gesture.until<=now)gesture=null;
     if(gesture)return gesture.id;
     if(edge())return 49;
     if(travelling)return trail.direction===1?37:38;
     if(base!==36)return base;
-    return focus?43:36;
+    return focus?43:null;
+  }
+  function paint(now,dt,force=false){
+    const active=override(now);
+    if(active!==null||!config.shuffle)return toPose(active??36,dt,force);
+    if(press||dialog?.open||config.paused||still())return toPose(idle.id,dt,force);
+    // Advance only while the idle pet is visible. A task, touch or walk
+    // borrows the stage without consuming time or drawing from the bag.
+    idle.time+=dt;
+    const cycle=period(idle.id);
+    if(idle.time>=cycle*Math.ceil(6000/cycle)){
+      const next=idle.draw(choice(idle.id));
+      idle.id=config.painted?representatives[next]:next;
+      idle.time=0;
+    }
+    toPose(idle.id,dt,force,idle.time);
   }
   function run(now){
     tickId=0;
@@ -323,13 +343,7 @@
     lastTime=now;
     if(!desktop)roam(now,dt);
     if(!desktop&&moving())advance(dt);
-    const current=resolve(now);
-    if(now>=idleAt&&current===36&&!config.paused&&!still()&&!press&&!dialog?.open){
-      idleAt=now+15500+Math.random()*14500;
-      const n=choose([39,45,47,50,52]);
-      gesture={id:n,until:now+period(n)};
-    }
-    toPose(resolve(now),dt);
+    paint(now,dt);
     schedule();
   }
   function schedule(){
@@ -343,6 +357,7 @@
   }
   function refresh(){
     clearTimeout(timeoutId);
+    host.dataset.shuffle=String(config.shuffle);
     const obscured=!desktop&&(
       doc.body.classList.contains('menu-open')||
       !!$('#sheet[open]')||!!$('#tones:not([hidden])'));
@@ -354,12 +369,12 @@
     lastTime=0;
     if(blocked)return;
     if(bubbleUntil<clock())silence();
-    toPose(resolve(clock()),0,true);place();schedule();
+    paint(clock(),0,true);place();schedule();
   }
   function animate(n,opts={}){
     if(!valid(n))return;
     const now=clock();
-    idleAt=now+17000;quietUntil=now+2700;
+    quietUntil=now+2700;
     if(gesture?.id===n&&opts.extend){
       gesture.until=now+(opts.duration??period(n));schedule();return;
     }
@@ -501,10 +516,12 @@
       button.setAttribute('aria-pressed',String(key==='hidden'?!value:value));
       const caption=button.querySelector('span');
       caption.textContent={
-        paused:value?'继续动画':'暂停动画',hidden:value?'显示群星':'隐藏群星',
+        shuffle:'随机动作',paused:value?'继续动画':'暂停动画',hidden:value?'显示群星':'隐藏群星',
         sound:value?'音效开':'音效关',bubbles:value?'气泡开':'气泡关'
       }[key];
     }
+    find('#qx-shuffle-hint').textContent=!config.shuffle?'仅在互动或点播时换动作':
+      edge()?'贴边时暂停，离开后继续':config.painted?'每轮 9 幅原画，不重复':'每轮 '+actions.length+' 个动作，不重复';
     const range=find('#qx-size');
     range.value=config.size;
     find('output').textContent=config.size+'%';
@@ -553,8 +570,11 @@
         <div class="qx-adjust">
           <label for="qx-action">动作</label>
           <select id="qx-action"></select>
-          <button type="button" id="qx-random" title="随机动作" aria-label="随机动作">${icon('Dices')}</button>
+          <button type="button" id="qx-random" title="随机点播一次" aria-label="随机点播一次">${icon('Dices')}</button>
         </div>
+        <button type="button" class="qx-shuffle" data-qx-toggle="shuffle" aria-label="随机动作" aria-describedby="qx-shuffle-hint">
+          <span></span><small id="qx-shuffle-hint"></small><i aria-hidden="true"></i>
+        </button>
         <div class="qx-options">
           ${toggle('sound','Sparkles')}${toggle('bubbles','MessageCircle')}${toggle('paused','Pause')}${toggle('hidden','Eye')}
         </div>
@@ -580,7 +600,7 @@
       if(!b)return;
       if(b.id==='qx-close'){dialog.close();return}
       if(b.id==='qx-reset'){
-        Object.assign(config,defaults);gesture=null;silence();save();measure(true);sync();return;
+        Object.assign(config,defaults);idle=idleLoop();gesture=null;silence();save();measure(true);sync();return;
       }
       if(b.hasAttribute('data-qx-art')){setArt(b.dataset.qxArt==='true');return}
       if(b.id==='qx-random'){
@@ -597,7 +617,7 @@
       }
       if(b.hasAttribute('data-qx-play')){showAction(Number(b.dataset.qxPlay));return}
       const key=b.dataset.qxToggle;
-      if(!['paused','sound','hidden','bubbles'].includes(key))return;
+      if(!['paused','sound','hidden','bubbles','shuffle'].includes(key))return;
       config[key]=!config[key];
       if(key==='sound'&&config.sound)chime(39);
       if(key==='bubbles'||key==='hidden')silence();
@@ -703,7 +723,6 @@
       if(type==='pointer'){hitTest(value);return}
       if(type==='walking'&&[-1,0,1].includes(value)){
         travelling=value!==0;trail.direction=value||1;
-        if(travelling)idleAt=clock()+17000;
         refresh();return;
       }
       if(type==='state'&&Object.hasOwn(states,value)){
@@ -722,6 +741,8 @@
         gesture=null;lastPixel=null;measure(true);
       }else if(type==='art'&&typeof value==='boolean'){
         setArt(value);lastPixel=null;
+      }else if(type==='shuffle'&&typeof value==='boolean'){
+        config.shuffle=value;refresh();
       }else if(type==='painting'&&config.painted&&Number.isInteger(value)&&value>=0&&value<representatives.length){
         interact(representatives[value]);
       }else if(type==='action'&&valid(value)){

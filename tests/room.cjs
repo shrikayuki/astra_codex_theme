@@ -4,6 +4,7 @@ const JSZip=require('jszip'),sharp=require('sharp');
 const {chromium}=require('playwright');
 const {serve}=require('../tools/serve.cjs');
 const {packs,tracks}=require('../pet/catalog.cjs');
+const {petArt}=require('../pet/painted.cjs');
 const {pose,cell}=require('../pet/moves.cjs');
 const {rig}=require('../pet/model.cjs');
 const root=path.resolve(__dirname,'..'),dist=path.join(root,'dist/site');
@@ -54,6 +55,96 @@ async function checkExport(file){
  assert.equal(frames,57);assert(margin>=5);
  console.log('Browser-exported remix: 57 visible frames, 15 blank,',margin,'px minimum margin');
 }
+// Drive the real offline player at exact action boundaries without spending
+// minutes waiting for two full rounds. Keep this clock out of the UI tests.
+async function checkShuffle(browser,url){
+ const page=await browser.newPage({reducedMotion:'no-preference',viewport:{width:390,height:844}});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>{
+   const pending=new Map();
+   let next=0,time=0,seed=71;
+   Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   window.requestAnimationFrame=fn=>{pending.set(++next,fn);return next};
+   window.cancelAnimationFrame=id=>pending.delete(id);
+   function tick(dt){
+     time+=dt;
+     const callbacks=[...pending.values()];
+     pending.clear();
+     for(const cb of callbacks)cb(time);
+   }
+   window.elapse=ms=>{
+     tick(0);
+     while(ms>0){const dt=Math.min(ms,250);tick(dt);ms-=dt}
+     return Number(document.documentElement.dataset.action);
+   };
+ });
+ const lengths=[...packs,petArt].flatMap(p=>p.actions.map(a=>a[1]));
+ const original=tracks.map(t=>t.slice(1).reduce((s,d)=>s+d,0));
+ const advance=ms=>page.evaluate(dt=>window.elapse(dt),ms);
+ const click=id=>page.evaluate(sel=>document.querySelector(sel).click(),id);
+ async function rounds(offset,size,exact=false){
+   const seen=await page.evaluate(({size,times,exact})=>{
+     const seen=[];
+     for(let pos=0;pos<2*size;pos++){
+       const n=elapse(0),duration=times[exact?n%9:n];
+       const counter=document.querySelector('#round').textContent;
+       if(counter!==(pos%size+1)+' / '+size)throw Error('Wrong round indicator '+counter);
+       if(elapse(duration-1)!==n)throw Error('Interrupted action '+n);
+       if(elapse(1)===n)throw Error('Repeated action '+n);
+       seen.push(n);
+     }
+     return seen;
+   },{size,times:exact?original:lengths,exact});
+   const expected=Array.from({length:size},(_,i)=>offset+i);
+   for(const start of [0,size]){
+     const order=seen.slice(start,start+size);
+     assert.deepEqual(order.slice().sort((a,b)=>a-b),expected);
+     assert(order.some((n,i)=>i>0&&n-offset!==(order[i-1]-offset+1)%size),'sequential playback');
+   }
+   assert.notEqual(seen[size-1],seen[size]);
+   if(!offset)assert.equal(new Set(seen.slice(0,size).map(n=>Math.floor(n/9))).size,6);
+ }
+ try{
+   await page.goto(url);
+   assert.equal(await page.getAttribute('#auto','aria-checked'),'true');
+   assert.equal(await page.getAttribute('#play','aria-label'),'暂停');
+   assert.equal(await advance(0),36);
+   await rounds(0,54);
+   await click('[data-flavour="3"]');await click('[data-pose="7"]');
+   assert.equal(await advance(500),34);
+   await click('#play');
+   assert.equal(await advance(15000),34);
+   assert.equal(await page.getAttribute('#auto','aria-checked'),'true');
+   await click('#play');
+   assert.equal(await advance(lengths[34]-501),34);
+   assert.notEqual(await advance(1),34);
+   await click('#auto');
+   const held=await advance(0);
+   assert.equal(await advance(15000),held);
+   assert.equal(await page.getAttribute('#play','aria-label'),'暂停');
+   await click('#auto');await click('#painted');
+   await rounds(54,9);
+   await click('#native');await click('#animated');
+   await rounds(0,54,true);
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await page.waitForFunction(()=>document.querySelector('#play').ariaLabel==='播放',null,{polling:50});
+   const still=await advance(0);
+   assert.equal(await advance(15000),still);
+   await page.emulateMedia({reducedMotion:'no-preference'});
+   await page.goto(url+'#pocket-16');await page.reload();
+   assert(await page.isVisible('.mini .bar #auto'));
+   assert.equal(await advance(lengths[16]-1),16);
+   assert.notEqual(await advance(1),16);
+   await click('#auto');
+   const loop=await advance(0);
+   assert.equal(await advance(15000),loop);
+   await page.reload();
+   assert.equal(await page.getAttribute('#auto','aria-checked'),'false');
+   assert.deepEqual(errors,[]);
+   console.log('Shuffle: all six packs × two rounds at both speeds, nine portraits, manual selection, pause, reduced motion and mini controls');
+ }finally{await page.close()}
+}
 async function run(){
  sequence();
  const zip=await JSZip.loadAsync(fs.readFileSync(path.join(dist,'Qunxing-Moe.zip')),{checkCRC32:true});
@@ -67,6 +158,7 @@ async function run(){
  try{
   const executablePath=process.env.CHROMIUM_PATH||['/usr/bin/chromium','/usr/bin/google-chrome'].find(f=>fs.existsSync(f));
   browser=await chromium.launch({executablePath,headless:true});
+  await checkShuffle(browser,local+pageName);
   const context=await browser.newContext({locale:'zh-CN',viewport:{width:1440,height:900},reducedMotion:'reduce',acceptDownloads:true});
   const page=await context.newPage();
   page.setDefaultTimeout(15000);
@@ -85,7 +177,7 @@ async function run(){
     const overflow=await page.evaluate(()=>{
       const bad=[];
       if(document.documentElement.scrollWidth>innerWidth)bad.push('page '+document.documentElement.scrollWidth);
-      for(const el of document.querySelectorAll('header button,header a,.pose,.actions button,.player button,.sets button,.name,.mix-row,dialog[open] .inner,.speech')){
+      for(const el of document.querySelectorAll('header button,header a,.pose,.actions button,.player button,.auto,.album-title,.sets button,.name,.mix-row,dialog[open] .inner,.speech')){
         const b=el.getBoundingClientRect();
         if(!b.width)continue;
         if(b.left<-.6||b.right>innerWidth+.6||el.scrollWidth>el.clientWidth+2)bad.push(el.tagName+'.'+el.className+' '+el.textContent.trim()+' '+b.x+'/'+b.right);
@@ -103,6 +195,7 @@ async function run(){
   };
   await goto(url);
   assert.equal(await act(),'星尾轻摇');
+  assert.equal(await page.getAttribute('#auto','aria-checked'),'true');
   await page.waitForSelector('canvas[data-figure^="move-36-"]');
   await click('#painted');assert.equal(await act(),'星瞳托腮');
   await page.waitForSelector('canvas[data-figure="art-0"]');
@@ -147,6 +240,13 @@ async function run(){
   await page.keyboard.press('ArrowLeft');assert.equal(await act(),'眨眼飞吻');
   await click('#random');assert.notEqual(await act(),'眨眼飞吻');
   await click('[data-flavour="2"]');await click('[data-pose="6"]');
+  const pet=page.locator('#pat'),before=await pet.boundingBox();
+  const cx=before.x+before.width/2,cy=before.y+before.height/2;
+  await page.mouse.move(cx,cy);await page.mouse.down();
+  await page.mouse.move(cx+66,cy,{steps:5});await page.mouse.up();
+  assert((await pet.boundingBox()).x>before.x+40);
+  assert((await page.textContent('#speech')).includes('兔兔'),'drag triggered head pat');
+  await page.mouse.down();await page.mouse.move(cx,cy,{steps:5});await page.mouse.up();
   await click('#pat');
   assert(!/兔兔/.test(await page.textContent('#speech')));
   await page.waitForFunction(()=>document.querySelector('#speech').textContent.includes('兔兔'));
@@ -191,8 +291,12 @@ async function run(){
   assert.equal(await page.inputValue('[data-slot="0"]'),'24');
   await page.keyboard.press('Escape');
   await click('#animated');
+  assert.equal(await page.getAttribute('#play','aria-label'),'播放');
+  await click('#auto');
+  assert.equal(await page.getAttribute('#auto','aria-checked'),'false');
   await click('#auto');
   assert.equal(await page.getAttribute('#auto','aria-checked'),'true');
+  await click('#play');
   await page.waitForFunction(()=>document.querySelector('#act').textContent!=='星尾轻摇',null,{timeout:14000});
   await click('#play');
   await page.goto(local+pageName+'#art-3');await page.reload();await page.waitForSelector('.screen:not([hidden])');
@@ -205,6 +309,7 @@ async function run(){
   await page.goto(local+pageName+'#pocket-16');
   await page.reload();await page.waitForSelector('body.mini');
   await fit(306,368);
+  assert(await page.isVisible('.mini .bar #auto'));
   assert.equal(await act(),'搅拌奶油');
   await click('#next');assert.equal(await act(),'咔嚓饼干');
   await page.waitForTimeout(225);await snap('Qunxing-mini');

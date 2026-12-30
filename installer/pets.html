@@ -29,6 +29,12 @@ svg{flex:none;width:1.15em;height:1.15em;stroke:currentColor;stroke-width:1.7;st
 .brand svg{width:20px;height:20px;color:#efceff}
 h1{margin:7px 0 5px;font-size:clamp(35px,4.2vw,51px);letter-spacing:.05em;line-height:1.28}
 .hero p{color:#dfdef8}
+.portable{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:18px}
+.portable a{display:flex;align-items:center;gap:7px;background:#252949;color:#efeaff;padding:10px 16px;font-weight:600;border-radius:11px;border:1px solid #9082be61;font-size:14px}
+.portable a:first-child{color:#241a3f;background:#d3bbff}
+.portable a:hover{background:#efe3ff;color:#201733}
+.hero p.hint{font-size:13px;color:#c4c4e0;max-width:56%;margin:10px 0}
+@media(max-width:620px){.hero p.hint{max-width:100%;font-size:12px}.portable{gap:8px}.portable a{font-size:13px;padding:9px 12px}}
 .theme,.bar,.caption,.move,.buttons,.playback,.theme button,.theme a,.buttons a{display:flex;align-items:center}
 .theme{gap:18px;margin-top:20px;font-size:14px}
 .theme button,.theme a{gap:7px;border-radius:11px}
@@ -90,6 +96,7 @@ footer{padding:0 4px}
  .buttons{margin-top:11px;gap:6px}.buttons a{height:38px;font-size:13px;gap:2px;border-radius:10px}.buttons .download{width:36px;font-size:15px}.download span{display:none}
  details,footer{font-size:13px}details{margin-top:16px}
 }
+@media(max-width:520px){.bar h2 span{display:none}}
 @media(max-width:375px){
  .install svg,.move svg{display:none}.hero img{width:34%;top:12px}.hero p{max-width:65%}.theme{gap:4px}.theme a{padding-inline:4px}
  .bar h2 span{display:none}
@@ -114,10 +121,15 @@ footer{padding:0 4px}
       <ellipse cx="265" cy="200" rx="233" ry="101"/><ellipse cx="265" cy="200" rx="253" ry="113" stroke-dasharray="1 6"/>
       <circle cx="33" cy="191" r="3" fill="#ffe0af"/><circle cx="481" cy="238" r="4" fill="#d6c9ff"/>
       <circle cx="135" cy="116" r="2" fill="#e5dfff"/></g></svg>
-    <img src="__CAPTAIN__" alt="群星挥手，手里拿着一张星星卡">
+    <img src="__CAPTAIN__" alt="群星坐在月牙上，捧着一颗金色的星星">
     <div class="brand"><svg aria-hidden="true"><use href="#stars"/></svg>CODEX · WINDOWS</div>
     <h1>群星桌宠</h1>
-    <p><span>选一只小龙陪你写代码。</span><span>点击安装，在 Codex 里确认。</span></p>
+    <p><span>一只群星，随机做 54 个动作。</span><span>切回 Codex 还能看见月牙龙娘。</span></p>
+    <div class="portable">
+      <a href="__RELEASE__/Qunxing-Windows-x64.zip" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#download"/></svg>Windows x64</a>
+      <a href="__RELEASE__/Qunxing-Windows-arm64.zip" rel="noopener noreferrer">ARM64</a>
+    </div>
+    <p class="hint">解压后双击 Qunxing.exe。已开启原生桌宠时，可用 /pet 隐藏原来那只。</p>
     <div class="theme">
       <button type="button" id="copy-theme"><i></i>复制星夜紫主题码<svg aria-hidden="true"><use href="#copy"/></svg></button>
       <a href="codex://settings">打开 Codex 设置<svg aria-hidden="true"><use href="#launch"/></svg></a>
@@ -127,7 +139,7 @@ footer{padding:0 4px}
   </header>
   <section aria-labelledby="choose">
     <div class="bar">
-      <h2 id="choose">八款桌宠<span>点一下小龙换动作</span></h2>
+      <h2 id="choose">Codex 原生桌宠<span>每套 9 个状态 · 点角色换动作</span></h2>
       <button type="button" class="playback"><svg aria-hidden="true"><use href="#pause"/></svg><span>暂停动画</span></button>
     </div>
     <div class="grid">

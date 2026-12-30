@@ -1,0 +1,64 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {EventEmitter} = require('node:events');
+const path = require('node:path');
+const {createBackdrop} = require('../desktop/backdrop.cjs');
+const {options}=require('../desktop/geometry.cjs');
+const {themes}=require('../desktop/menu.cjs');
+const {nativeCodes}=require('../theme/exports.cjs');
+const file = path.resolve(__dirname,'fixtures','Qunxing-Backdrop.exe');
+const children = [];
+function start(executable,args,opts) {
+  assert.equal(executable,file);
+  assert.deepEqual(args,[]);
+  assert.equal(opts.shell,false);
+  assert.equal(opts.windowsHide,true);
+  assert.deepEqual(opts.stdio,['pipe','ignore','ignore']);
+  assert.equal(opts.cwd,path.dirname(file));
+  assert(Object.keys(opts.env).every(k=>/^(systemroot|windir|tmp|temp)$/i.test(k)));
+  const child = new EventEmitter();
+  child.commands = [];
+  child.stdin = Object.assign(new EventEmitter(), {
+    write(data){assert(!this.ended);child.commands.push(data);},
+    end(){this.ended=true;}
+  });
+  children.push(child);
+  return child;
+}
+const spec={file,platform:'win32',start,exists:p=>p===file};
+assert.equal(createBackdrop({...spec,platform:'linux'}),null);
+assert.equal(createBackdrop({...spec,exists:()=>false}),null);
+assert.equal(createBackdrop({...spec,file:'relative.exe'}),null);
+assert.deepEqual(themes.map(t=>t.code),Object.values(nativeCodes.Windows));
+assert.equal(options().backdrop,'dark');
+assert.equal(options({backdrop:'off'}).backdrop,'off');
+assert.equal(options({backdrop:'x'}).backdrop,'dark');
+const layer = createBackdrop(spec);
+layer.set('off');
+layer.set('dark\nquit');
+assert.equal(children.length,0);
+layer.set('dark');
+let mode = 'dark';
+const menu=()=>layer.menu(mode,m=>mode=m).submenu;
+assert.deepEqual(menu().filter(i=>i.checked).map(i=>i.label),['标准']);
+menu().find(i=>i.label==='鲜明').click();
+assert.equal(mode,'bright');
+assert.equal(children.length,1);
+menu().find(i=>i.label==='淡雅').click();
+assert.deepEqual(children[0].commands,['dark\n','bright\n','light\n']);
+menu().find(i=>i.label==='关闭').click();
+assert(children[0].stdin.ended);
+menu().find(i=>i.label==='标准').click();
+children[0].emit('exit');
+assert.equal(children.length,2);
+assert(!children[1].stdin.ended);
+children[1].stdin.emit('error',new Error('test broken pipe'));
+menu().find(i=>i.label==='重新加载立绘').click();
+assert.deepEqual(children[2].commands,['dark\n']);
+children[2].emit('error',new Error('test failed startup'));
+layer.set('light');
+layer.dispose();
+layer.set('bright');
+assert.equal(children.length,4);
+assert(children.every(c=>c.stdin.ended));
+console.log('Windows background helper: packaged path, theme codes, preferences, levels, errors, recovery and lifecycle OK');

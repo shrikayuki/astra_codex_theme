@@ -49,7 +49,7 @@ ${sprites()}
   <button class="scrim" aria-label="关闭侧栏" data-action="collapse" tabindex="-1"></button>
   <main id="main">
     <div id="scene" class="scene" aria-hidden="true">
-      <img src="media/starlight.webp" alt="" fetchpriority="high" id="wall">
+      <img src="media/moonrise.webp" alt="" fetchpriority="high" id="wall">
       <div id="local-scene" hidden></div>
       <div class="milky-way"></div>
       <div class="particles"></div>

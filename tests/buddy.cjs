@@ -23,6 +23,79 @@ function fixture(){
   const js=source('ui/app.js')+'\n'+source('ui/studio.js')+'\n'+engine();
   return {'index.html':shell({css,js,data}),'companion.html':documentPage()};
 }
+// Advance the real offline companion, including its image decoder, without
+// waiting several minutes. Only the animation clock is synthetic.
+async function shuffleTests(page){
+  await page.addInitScript(()=>{
+    let now=1,serial=0;
+    const pending=new Map();
+    performance.now=()=>now;
+    window.requestAnimationFrame=fn=>{pending.set(++serial,fn);return serial};
+    window.cancelAnimationFrame=id=>pending.delete(id);
+    window.step=ms=>{
+      now+=ms;
+      const callbacks=[...pending.values()];
+      pending.clear();
+      for(const callback of callbacks)callback(now);
+    };
+  });
+  await page.reload();
+  const moves=require('../pet/catalog.cjs').packs.flatMap(p=>p.actions);
+  const art=require('../pet/painted.cjs').petArt.actions;
+  await page.evaluate(async ([moves,art])=>{
+    const host=document.querySelector('#qx-buddy'),canvas=document.querySelector('#qx-canvas');
+    const fire=(type,value)=>window.fire({type,value});
+    const expect=(value,want)=>{
+      if(value!==want)throw Error('Expected '+want+', got '+value);
+    };
+    const action=()=>Number(host.dataset.action);
+    const advance=ms=>{step(0);for(let t=0;t<ms;t+=80)step(Math.min(80,ms-t))};
+    async function sweep(library,painted){
+      const current=painted?()=>Number(host.dataset.row):action;
+      const seen=new Set();
+      step(0);
+      for(let i=0;i<library.length;i++){
+        const id=current(),cycle=library[id][1];
+        if(seen.has(id))throw Error('Repeated action '+id);
+        seen.add(id);
+        const prefix=painted?'art-'+id:'move-'+id+'-';
+        if(!canvas.dataset.figure?.startsWith(prefix)){
+          await new Promise((resolve,reject)=>{
+            const timeout=setTimeout(()=>reject(Error('Missing '+prefix)),4000);
+            canvas.addEventListener('qunxing:art-ready',()=>{clearTimeout(timeout);resolve()},{once:true});
+          });
+        }
+        const frames=new Set();
+        let duration=0;
+        while(current()===id&&duration<11000){
+          if(!canvas.dataset.figure.startsWith(prefix))throw Error('Stale sprite '+canvas.dataset.figure);
+          frames.add(canvas.dataset.figure);
+          step(80);duration+=80;
+        }
+        expect(frames.size,painted?1:4);
+        expect(duration,Math.ceil(Math.ceil(6000/cycle)*cycle/80)*80);
+      }
+      expect(seen.size,library.length);
+    }
+    expect(host.dataset.shuffle,'true');
+    expect(action(),36);
+    await sweep(moves,false);
+    const idle=action();
+    for(const [type,on,off,expected] of [
+      ['pause',true,false,idle],['state','tool','idle',43],['walking',-1,0,38],
+      ['edge','right','none',49],['shuffle',false,true,36]
+    ]){
+      fire(type,on);advance(12000);expect(action(),expected);
+      fire(type,off);expect(action(),idle);
+    }
+    const manual=idle===47?51:47;
+    fire('action',manual);advance(2400);expect(action(),manual);
+    advance(200);expect(action(),idle);
+    fire('art',true);
+    await sweep(art,true);
+  },[moves,art]);
+  console.log('Automatic playback: 54 unique moves, 216 painted frames, 9 illustrations, full cycles and interruption recovery verified');
+}
 async function run(){
   fs.mkdirSync(out,{recursive:true});
   if(fromSource)await Promise.all([require('../tools/painted.cjs').prepare(),require('../tools/cels.cjs').prepareBrowser()]);
@@ -70,6 +143,8 @@ async function run(){
     const mode=()=>page.getAttribute('#qx-buddy','data-mode');
     const row=()=>page.getAttribute('#qx-buddy','data-row');
     const style=()=>page.getAttribute('#qx-buddy','data-art');
+    const shuffle=()=>page.getAttribute('#qx-buddy','data-shuffle');
+    const shuffleButton='[data-qx-toggle=shuffle]';
     const click=sel=>page.locator(sel).first().click();
     const snap=async name=>page.screenshot({path:path.join(out,(fromSource?'source-':'')+name+'.png')});
     const size=async(width,height)=>{
@@ -110,7 +185,7 @@ async function run(){
       assert.equal(issues.length,0,page.viewportSize().width+'px '+issues.join('\n'));
     };
     await page.goto(base+'index.html');await stable();
-    assert.equal(await mode(),'perch');
+    assert.equal(await mode(),'perch');assert.equal(await shuffle(),'true');
     assert.equal(await style(),'false');assert.equal(await row(),null);
     await page.waitForSelector('#qx-canvas[data-figure^="move-36-"]');
     const sizes=[[320,568],[360,720],[390,844],[500,800],[680,790],[681,760],[768,980],[881,750],[1010,690],[1280,720],[1366,768],[1440,900],[1920,1080]];
@@ -121,15 +196,18 @@ async function run(){
     await size(390,844);
     await click('#qx-hit');
     await page.waitForTimeout(310);
-    await snap('mobile-touch');
     const bubble=await page.locator('#qx-bubble').boundingBox();
     const pet=await page.locator('#qx-hit').boundingBox();
-    assert(bubble.x>=0&&bubble.x+bubble.width<pet.x);
+    assert(bubble&&bubble.x>=0&&bubble.x+bubble.width<pet.x);
+    await snap('mobile-touch');
     await size(1440,900);
     await click('#buddy-tool');
     assert(await page.isVisible('#buddy-dialog'));
+    assert.equal(await page.getAttribute(shuffleButton,'aria-pressed'),'true');
+    assert.match(await page.textContent('#qx-shuffle-hint'),/54/);
     assert.equal(await page.locator('#qx-action option').count(),54);
     await click('[data-qx-art=true]');
+    assert.match(await page.textContent('#qx-shuffle-hint'),/9/);
     assert.equal(await page.locator('#qx-action option').count(),9);
     await click('[data-qx-art=false]');
     assert.equal(await page.locator('#qx-action option').count(),54);
@@ -172,11 +250,13 @@ async function run(){
     assert.equal(await row(),'7');
     await size(1440,900);
     await click('#buddy-tool');await click('[data-qx-toggle=paused]');
+    await click(shuffleButton);assert.equal(await shuffle(),'false');
     await click('[data-qx-toggle=bubbles]');
     await click('[data-qx-toggle=hidden]');
     await click('#qx-close');assert(await page.isHidden('#qx-buddy'));
     await page.reload();
     await click('#buddy-tool');
+    assert.equal(await page.getAttribute(shuffleButton,'aria-pressed'),'false');
     assert.equal(await page.getAttribute('[data-qx-toggle=paused]','aria-pressed'),'true');
     assert.equal(await page.getAttribute('[data-qx-toggle=bubbles]','aria-pressed'),'false');
     assert.equal(await page.getAttribute('[data-qx-art=true]','aria-pressed'),'true');
@@ -184,7 +264,14 @@ async function run(){
     await click('[data-qx-art=false]');
     assert.equal(await page.locator('#qx-action option').count(),54);
     assert.equal(await style(),'false');assert.equal(await row(),null);
+    await page.evaluate(()=>{
+      const old=JSON.parse(localStorage.getItem('qunxing:buddy:v1'));
+      delete old.shuffle;
+      localStorage.setItem('qunxing:buddy:v1',JSON.stringify(old));
+    });
     await page.reload();await click('#buddy-tool');
+    assert.equal(await shuffle(),'true');
+    assert.equal(await page.getAttribute('[data-qx-toggle=paused]','aria-pressed'),'true');
     assert.equal(await style(),'false');assert.equal(await row(),null);
     await click('#qx-reset');
     assert.equal(await style(),'false');assert.equal(await row(),null);
@@ -301,6 +388,7 @@ async function run(){
     await event('art',false);assert.equal(await style(),'false');assert.equal(await row(),null);
     await page.locator('#qx-hit').click({button:'right'});await page.keyboard.press('Escape');
     assert(await page.evaluate(()=>window.records.some(r=>r[0]==='menu')&&window.records.some(r=>r[0]==='quit')));
+    await shuffleTests(page);
     assert.equal(errors.length,0,errors.join('\n'));
     console.log('Transparent companion: 7 native states, alpha hit-test, drag, menus, mirroring and exit verified');
   }finally{

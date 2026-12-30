@@ -169,18 +169,18 @@
 
 /* The captain's star card sits at 70% of the source image height. Frame it
    above the composer at every aspect ratio, without stretching the artwork. */
-.scene[data-pic=starlight]{
+.scene:is([data-pic=starlight],[data-pic=moonrise]){
   --qx-top:calc(var(--bar)*.61);
   --qx-room:0px;
   --qx-art:calc((var(--bar) + var(--qx-hero,var(--hero)) - var(--qx-top) - var(--qx-room)) * 1.36);
   background:radial-gradient(ellipse at 30% 40%,#0f1a45,transparent 48%),#040a21;
 }
-.scene[data-pic=starlight]::before{
+.scene:is([data-pic=starlight],[data-pic=moonrise])::before{
   content:"";position:absolute;inset:0;
-  background:url(media/starlight.webp) left top/cover;
+  background:var(--wide-image,url(media/starlight.webp)) left top/cover;
   mask-image:linear-gradient(90deg,black 5%,transparent 52%);
 }
-.scene[data-pic=starlight] #wall{
+.scene:is([data-pic=starlight],[data-pic=moonrise]) #wall{
   position:absolute;right:max(0px,50% - 865px);margin:0;
   top:var(--qx-top);width:min(100%,var(--qx-art)*1.775);height:var(--qx-art);
   object-position:77% top;
@@ -189,15 +189,18 @@
   mask-composite:intersect
 }
 @container(min-width:1730px) {
-  .scene[data-pic=starlight] #wall{
+  .scene:is([data-pic=starlight],[data-pic=moonrise]) #wall{
     mask-image:linear-gradient(transparent,black 5%,black 77%,transparent),
       linear-gradient(90deg,transparent,black 26%,black 91%,transparent);
   }
 }
 @media(max-width:680px){
-  .scene[data-pic=starlight]{--qx-top:47px;--qx-room:clamp(80px,24vw,103px)}
-  .scene[data-pic=starlight] #wall{object-position:74% top}
+  .scene:is([data-pic=starlight],[data-pic=moonrise]){--qx-top:47px;--qx-room:clamp(80px,24vw,103px)}
+  .scene:is([data-pic=starlight],[data-pic=moonrise]) #wall{object-position:74% top}
 }
+
+.scene[data-pic=moonrise]{--wide-image:url(media/moonrise.webp)}
+.scene[data-pic=moonrise] #wall{object-position:82% top}
 
 /* Transparent full-body covers share one constellation backdrop. The image
    is fitted inside the visible space to keep hair, heels and props intact. */

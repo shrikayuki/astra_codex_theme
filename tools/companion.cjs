@@ -14,6 +14,7 @@ function engine(){
  ${read('room/canvas.js')}
  const library=loadModule('catalog').packs.flatMap(p=>p.actions);
  const {pose}=loadModule('moves');
+ const {createShuffle}=loadModule('shuffle');
  const defined=document.createElementNS('http://www.w3.org/2000/svg','svg');
  defined.id='qx-defs';defined.setAttribute('aria-hidden','true');defined.style.cssText='position:absolute;width:0;height:0;pointer-events:none';
  defined.innerHTML=${JSON.stringify(defs)};
@@ -24,7 +25,7 @@ function engine(){
    const drawFrame=createSurface(document,canvas);
    if(!drawFrame)throw Error('此浏览器不支持 Canvas 2D，请升级浏览器。');
    const painted=portraitRenderer(canvas,drawFrame);
-   return {actions:library,painted:loadModule('painted').petArt.actions,drawArt:painted.draw,draw(n,t){
+   return {createShuffle,actions:library,painted:loadModule('painted').petArt.actions,drawArt:painted.draw,draw(n,t){
       if(!Number.isInteger(n)||n<0||n>=library.length||!Number.isFinite(t))return;
       painted.drawMove(pose(Math.floor(n/9),n%9,t));
    }};

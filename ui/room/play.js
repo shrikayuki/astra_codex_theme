@@ -1,3 +1,5 @@
+const {createShuffle}=loadModule('shuffle');
+const nativeDuration=tracks.map(([, ...times])=>times.reduce((a,b)=>a+b,0));
 function room(win,mini,initial){
  const doc=win.document;
  const $=s=>doc.querySelector(s),$$=s=>Array.from(doc.querySelectorAll(s));
@@ -5,8 +7,12 @@ function room(win,mini,initial){
  const reduced=win.matchMedia('(prefers-reduced-motion:reduce)');
  const tools={play:$('#play'),next:$('#next'),prev:$('#previous'),auto:$('#auto'),sprite:$('#live'),rate:$('#native')};
  const offline=win.location.protocol==='file:'||root.hasAttribute('data-local-kit');
- let current=valid(initial)?initial:36,paused=reduced.matches,auto=false,exact=false;
- let ms=0,session=0,stamp=0,frame=-1,request=0,toastTimer=0,patTime=-1;
+ let current=valid(initial)?initial:36,paused=reduced.matches,auto=prefs.get('shuffle',true)!==false,exact=false;
+ let ms=0,stamp=null,frame=-1,request=0,toastTimer=0,patTime=-1;
+ // The first visible action belongs to the round. Pausing, petting and
+ // switching speeds leave the rest of the deck in place.
+ const count=()=>current<artOffset?artOffset:petArt.actions.length;
+ let drawNext=createShuffle(count()),position=1;
  let currentPose,currentId,miniWindow=null,closed=false,dialogOpen=false;
  const step=1000/24; // Animate lighting and travel at 24 fps between key poses.
  let scene=null,portraits=null,previousPack=current<artOffset?asPack(current):4;
@@ -32,7 +38,10 @@ function room(win,mini,initial){
  root.dataset.sky=storageSky==='night'?'night':'day';
  doc.body.classList.toggle('mini',mini);
  setupSurface();
- if(mini)doc.title='群星 · 小窗';
+ if(mini){
+   doc.title='群星 · 小窗';
+   $('.bar').append(tools.auto);
+ }
  function toast(message){
    const box=$('.toast');
    ($('dialog[open]')||doc.body).append(box);
@@ -69,9 +78,13 @@ function room(win,mini,initial){
       b.querySelector('.name').textContent=name;
       thumbnail(b.querySelector('.thumb'),9*k+j);
    });
+   $('#act').setAttribute('aria-live',auto&&!paused?'off':'polite');
    $('#act').textContent=title;$('#state').textContent=tracks[r][0];
    $('#speech span').textContent=line;
    tools.auto.setAttribute('aria-checked',String(auto));
+   tools.auto.title=auto?'每轮随机播完 '+count()+' 个动作，关闭后循环当前动作':'开启随机连播，每轮 '+count()+' 个动作不重复';
+   $('#round').hidden=!auto;
+   $('#round').textContent=position+' / '+count();
    tool(tools.play,paused?'播放':'暂停',paused?'Play':'Pause');
    setRate();
  }
@@ -85,8 +98,7 @@ function room(win,mini,initial){
       key=90000+Math.floor(patTime/step);
    }else if(exact){
       const times=tracks[r].slice(1);
-      const total=times.reduce((a,b)=>a+b,0);
-      let local=ms%total,c=0;
+      let local=ms,c=0;
       while(c<times.length-1&&local>=times[c])local-=times[c++];
       u=c/times.length;key=id*1000+c;
    }else{
@@ -113,7 +125,7 @@ function room(win,mini,initial){
  function animate(now){
    request=0;
    if(!needsFrame())return;
-   const dt=stamp?Math.min(250,now-stamp):0;
+   const dt=stamp===null?0:Math.min(250,now-stamp);
    stamp=now;
    if(patTime>=0){
      patTime+=dt;
@@ -121,11 +133,12 @@ function room(win,mini,initial){
        patTime=-1;frame=-1;$('#speech span').textContent=packs[asPack(current)].actions[asRow(current)][2];
      }
    }else{
-     ms+=dt;session+=dt;
+     ms+=dt;
      const r=asRow(current);
-     const duration=exact?tracks[r].slice(1).reduce((a,b)=>a+b):packs[asPack(current)].actions[r][1];
-     if(auto&&session>=duration*Math.ceil(3050/duration)){
-       current=advance(1);ms=0;session=0;updateHeader();
+     const duration=exact?nativeDuration[r]:packs[asPack(current)].actions[r][1];
+     if(ms>=duration){
+       if(auto)shuffle();
+       else ms%=duration;
      }
    }
    draw();
@@ -133,13 +146,19 @@ function room(win,mini,initial){
  }
  function restart(){
    if(request)win.cancelAnimationFrame(request);
-   stamp=0;request=0;draw(true);
+   stamp=null;request=0;draw(true);
    if(needsFrame())request=win.requestAnimationFrame(animate);
  }
- function choose(id,manual=true){
+ function shuffle(){
+   const base=current<artOffset?0:artOffset;
+   current=base+drawNext(current-base);
+   position=position%count()+1;
+   ms=0;patTime=-1;updateHeader();
+ }
+ function choose(id){
    if(!valid(id))return;
-   current=id;ms=0;session=0;patTime=-1;
-   if(manual){paused=reduced.matches&&paused;auto=false}
+   current=id;ms=0;patTime=-1;
+   drawNext=createShuffle(count());position=1;
    updateHeader();restart();
  }
  function advance(dir){
@@ -148,7 +167,6 @@ function room(win,mini,initial){
  function shift(dir){choose(advance(dir))}
  function pause(){
    paused=!paused;patTime=-1;
-   if(paused)auto=false;
    updateHeader();restart();
  }
  function pet(){
@@ -172,6 +190,35 @@ function room(win,mini,initial){
    }
    restart();
  }
+ // Keep the whole pet inside its stage, including after a window resize.
+ // A drag must not trigger the head-pat click that follows pointerup.
+ const ground=$('.ground');
+ let x=0,y=0,grab=null,dragged=false;
+ function place(left,top){
+   const side=Math.max(0,(ground.clientWidth-character.offsetWidth)/2);
+   const above=Math.min(0,$('#speech').offsetHeight-character.offsetTop);
+   const below=Math.max(0,ground.clientHeight-character.offsetHeight-character.offsetTop);
+   x=Math.max(-side,Math.min(side,left));
+   y=Math.max(above,Math.min(below,top));
+   ground.style.setProperty('--pet-x',x+'px');
+   ground.style.setProperty('--pet-y',y+'px');
+ }
+ place(0,0);
+ character.onpointerdown=e=>{
+   if(!e.isPrimary||e.button!==0)return;
+   dragged=false;grab={id:e.pointerId,left:e.clientX,top:e.clientY,x,y};
+   character.setPointerCapture(e.pointerId);
+ };
+ character.onpointermove=e=>{
+   if(grab?.id!==e.pointerId)return;
+   const dx=e.clientX-grab.left,dy=e.clientY-grab.top;
+   if(!dragged&&Math.hypot(dx,dy)<5)return;
+   dragged=true;place(grab.x+dx,grab.y+dy);
+ };
+ character.onlostpointercapture=character.onpointercancel=character.onpointerup=e=>{
+   if(grab?.id===e.pointerId)grab=null;
+ };
+ character.onclick=e=>{if(!dragged||!e.detail)pet()};
  function freezeForDialog(){
    dialogOpen=!!$('dialog[open]');
    if(!dialogOpen)restart();
@@ -218,16 +265,15 @@ function room(win,mini,initial){
  tools.play.onclick=pause;
  tools.next.onclick=()=>shift(1);tools.prev.onclick=()=>shift(-1);
  tools.auto.onclick=()=>{
-   auto=!auto;session=0;
-   if(auto){paused=false;ms=0}
+   auto=!auto;prefs.set('shuffle',auto);
    updateHeader();restart();
+   if(!mini)toast(auto?(paused?'已开启随机连播，点播放继续':'每轮 '+count()+' 个动作不重复'):'已关闭随机连播，保留当前动作');
  };
  tools.rate.onclick=()=>{
-   exact=!exact;ms=0;session=0;patTime=-1;
+   exact=!exact;ms=0;patTime=-1;
    updateHeader();restart();toast(exact?'按 Codex 的帧数和时长循环播放':'已切换到流畅预览');
  };
- $('#pat').onclick=pet;
- $('#random').onclick=()=>shift(1+Math.floor(Math.random()*((current>=artOffset?9:artOffset)-1)));
+ $('#random').onclick=()=>{shuffle();restart()};
  $('#painted').onclick=()=>{if(current<artOffset)choose(artOffset+asRow(current))};
  $('#animated').onclick=()=>{if(current>=artOffset)choose(9*previousPack+asRow(current))};
  $$('[data-pose]').forEach((b,j)=>b.onclick=()=>choose(asPack(current)*9+j));
@@ -271,10 +317,10 @@ function room(win,mini,initial){
  let resizeToken;
  win.addEventListener('resize',()=>{
    win.clearTimeout(resizeToken);
-   resizeToken=win.setTimeout(()=>{if(!closed){setupSurface();restart()}},130);
+   resizeToken=win.setTimeout(()=>{if(!closed){setupSurface();place(x,y);restart()}},130);
  });
  reduced.addEventListener('change',e=>{
-   if(e.matches){paused=true;auto=false;patTime=-1;updateHeader();restart()}
+   if(e.matches){paused=true;patTime=-1;$('.confetti').replaceChildren();updateHeader();restart()}
  });
  win.addEventListener('pagehide',()=>{
    closed=true;

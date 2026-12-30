@@ -79,11 +79,11 @@ async function build(){
   assert.equal(theme,nativeCodes.Windows.nebula);
   const art=(file,width)=>sharp(path.join(root,'artwork',file+'.png'))
     .resize({width,withoutEnlargement:true}).webp({quality:89,effort:4}).toBuffer();
-  const [sky,mascot]=await Promise.all([art('orbit',1560),art('captain',560)]);
+  const [sky,mascot]=await Promise.all([art('orbit',1560),art('astral',560)]);
   const cards=[];
   for(const choice of choices)cards.push(await card(choice,mix));
   const template=fs.readFileSync(path.join(root,'installer','pets.html'),'utf8');
-  const values={SKY:webp(sky),CAPTAIN:webp(mascot),CARDS:cards.join('\n'),THEME:escapeText(theme)};
+  const values={RELEASE:release,SKY:webp(sky),CAPTAIN:webp(mascot),CARDS:cards.join('\n'),THEME:escapeText(theme)};
   const page=template.replace(/__([A-Z]+)__/g,(_,name)=>{
     assert(Object.hasOwn(values,name),'Unknown slot '+name);
     return values[name];

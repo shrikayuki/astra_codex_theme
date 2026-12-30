@@ -1,8 +1,14 @@
 群星  /  QUNXING
-Codex 主题包  3.0
+Codex 主题包  4.1
 
 先完整解压。想直接看到群星和星图，请双击 index.html。
-想在 Codex 里用，推荐先导入星夜紫，再添加群星桌宠。这两项无需第三方换肤工具。
+想让同一只群星自己做 54 个动作，请用 Windows 版群星桌宠。下载地址见下方，完整解压后双击 Qunxing.exe。
+Windows x64    https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/Qunxing-Windows-x64.zip
+Windows ARM64  https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/Qunxing-Windows-arm64.zip
+
+打开后自动随机播放，每轮完整播过 54 个动作再重新打乱。右键可暂停、切换画风或关闭随机动作。若之前在 Codex 里显示了原生桌宠，在 Codex 里输入 /pet 隐藏旧桌宠即可。画风选「精绘 54」可播放全部动作。
+切回 Windows 版 Codex 主窗口时，月牙上的群星会以半透明立绘显示在右侧。右键桌宠 → Codex 龙娘背景，可调整浓度或关闭。退出群星后立绘随之消失。
+这层立绘让鼠标点击穿过，不读取窗口内容。原生主题码只用于配色、字体和语法高亮。安装原生九状态桌宠也不会启用随机模式。
 
 一、给 Codex 桌面版换色
 
@@ -22,13 +28,13 @@ Codex 主题包  3.0
 
 二、让群星出现在桌面
 
-双击 qunxing.html，点「精绘」查看 6 套 54 个动作，每个动作都有四个独立绘制的姿势。点「原画」查看最初的 9 张插画和星光特效。可摸头、开小窗、保存贴纸，或混搭九个状态。
-推荐先把 pet 内的 qunxing-art 文件夹放入下列目录。也可以把七个文件夹都装上，单独安装时保持文件夹名不变。已有同名桌宠请先备份。
+双击 qunxing.html，默认随机播放精绘的 6 套 54 个动作，每个动作都有四个独立绘制的姿势。点「原画」查看最初的 9 张插画和星光特效。可摸头、开小窗、保存贴纸，或混搭九个状态。
+需要原生九状态桌宠时，可以把 pet 内的 qunxing-star 文件夹放入下列目录。也可以把七个文件夹都装上，单独安装时保持文件夹名不变。已有同名桌宠请先备份。
 Windows    %USERPROFILE%\.codex\pets\
 macOS / Linux    ~/.codex/pets/
 自定义了 CODEX_HOME 时使用该目录下的 pets/。
 
-检查目录层级。例如，pets/qunxing-art/ 下直接放 pet.json 和 spritesheet.webp 这两个文件。
+检查目录层级。例如，pets/qunxing-star/ 下直接放 pet.json 和 spritesheet.webp 这两个文件。
 打开 Codex 设置 → 桌宠（Pets），刷新列表，选择「群星 · 星航」或其他喜欢的版本。输入 /pet 显示或隐藏。
 各版本能同时安装，Codex 一次按任务状态播放一套的 9 个动作。切换时在桌宠列表中重新选择即可。
 部分旧版本、管理策略或终端环境可能不提供桌宠。系统开启「减少动态效果」时，桌宠可能只显示静帧。
@@ -69,7 +75,7 @@ CLI 的 /theme 负责代码和差异高亮。使用 /theme 重新选择原来的
 
 六、原画与参考
 
-wallpapers 里有 2 张宽屏星空图、6 张透明立绘，extras 子目录另收录飞行、委屈和审查 3 张。
+wallpapers 里有 3 张宽屏星空图、7 张透明立绘，其中 moonrise.png 是月上群星，astral.png 是抱星立绘，extras 子目录另收录飞行、委屈和审查 3 张。
 独立透明桌面窗口需单独下载桌面包。主主题包的 companion.html 供宿主显示角色，直接在浏览器中打开不会自动变为置顶窗口。
 本主题根据龙娘角色参考图创作。它是独立作品，与 OpenAI、Codex 和第三方主题工具没有隶属关系。
 界面图标包含 Lucide 作品，许可文本已保留在 index.html 中。

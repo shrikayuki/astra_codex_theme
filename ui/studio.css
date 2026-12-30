@@ -18,7 +18,7 @@
 @media(min-width:681px){
   @container(max-width:950px){
     #perch{left:55%}
-    .scene[data-pic=starlight] #wall{height:min(var(--qx-art),59cqw)}
+    .scene:is([data-pic=starlight],[data-pic=moonrise]) #wall{height:min(var(--qx-art),59cqw)}
   }
 }
 #char-count{color:var(--muted);font:12px var(--mono);margin-right:4px;white-space:nowrap}
@@ -55,7 +55,7 @@ aside{
 .compass-orbit{animation-duration:35s;animation-direction:reverse}
 @keyframes orbit{to{transform:rotate(360deg)}}
 .scene{isolation:isolate}
-#wall,#local-scene,#qx-plate,.scene[data-pic=starlight]::before{filter:brightness(var(--qx-light))}
+#wall,#local-scene,#qx-plate,.scene:is([data-pic=starlight],[data-pic=moonrise])::before{filter:brightness(var(--qx-light))}
 #local-scene,#local-scene img,#local-scene video,.milky-way,.shooting-stars{
   position:absolute;inset:0;height:100%;width:100%;object-fit:cover;pointer-events:none
 }
@@ -69,12 +69,12 @@ aside{
   background:linear-gradient(172deg,var(--surface) 12%,color-mix(in srgb,var(--surface) 60%,transparent)),
     linear-gradient(33deg,color-mix(in srgb,var(--qx-veil) 37%,transparent),transparent),url(media/orbit.webp) center bottom/cover
 }
-[data-theme=rose] :is(#wall,#qx-plate:not([data-image=local])),[data-theme=rose] .scene[data-pic=starlight]::before{filter:brightness(var(--qx-light)) hue-rotate(36deg) saturate(.98)}
+[data-theme=rose] :is(#wall,#qx-plate:not([data-image=local])),[data-theme=rose] .scene:is([data-pic=starlight],[data-pic=moonrise])::before{filter:brightness(var(--qx-light)) hue-rotate(36deg) saturate(.98)}
 [data-theme=rose] .scene:after{
   background:radial-gradient(ellipse at 36% 20%,#9b1d5c38,transparent 58%),
     linear-gradient(105deg,#250e25b8,#5f0b3142 49%,#fd32650a 77%),linear-gradient(0deg,#33122c,transparent 54%);
 }
-[data-theme=aurora] :is(#wall,#qx-plate:not([data-image=local])),[data-theme=aurora] .scene[data-pic=starlight]::before{filter:brightness(var(--qx-light)) hue-rotate(-28deg)}
+[data-theme=aurora] :is(#wall,#qx-plate:not([data-image=local])),[data-theme=aurora] .scene:is([data-pic=starlight],[data-pic=moonrise])::before{filter:brightness(var(--qx-light)) hue-rotate(-28deg)}
 [data-theme=aurora] .milky-way{opacity:.85}
 [data-theme=lunar] .milky-way{
   opacity:.54;background:linear-gradient(65deg,#e4e0ffac,transparent 68%);mix-blend-mode:normal;
@@ -163,6 +163,7 @@ aside{
   background:var(--panel)
 }
 #qx-plate{position:absolute;inset:0;z-index:-1;background-size:cover;background-position:69% 21%}
+#qx-plate[data-image=moonrise]{background-position:78% 39%}
 #qx-plate[data-image=starlight]{background-position:73% 59%}
 #qx-plate canvas{width:100%;height:100%;object-fit:cover}
 .qx-preview span{

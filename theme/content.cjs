@@ -14,7 +14,9 @@ const art=[
   {id:'starlight',name:'群星',hint:'宽屏壁纸',size:'1672 × 941'},
   {id:'orbit',name:'静默星环',hint:'专注背景',size:'1672 × 941'},
   ...[['captain','星航'],['hug','贴贴'],['momo','摸摸'],['sweet','甜点'],['dream','晚安'],['cruise','巡航']]
-   .map(([id,title])=>({id,name:'群星 · '+title,hint:'透明全身立绘',size:'1086 × 1448'}))
+   .map(([id,title])=>({id,name:'群星 · '+title,hint:'透明全身立绘',size:'1086 × 1448'})),
+  {id:'moonrise',name:'月上群星',hint:'宽屏壁纸',size:'1672 × 941'},
+  {id:'astral',name:'抱星',hint:'透明月牙立绘',size:'1086 × 1448'}
 ];
 const quotes=[
   '今天的额度，也要全部用完哦',

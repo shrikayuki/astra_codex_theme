@@ -5,13 +5,14 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { options, workArea, geometry, resize, snap, pointer, accept, scales } = require('./geometry.cjs');
 const { watcher } = require('./relay.cjs');
+const { createBackdrop } = require('./backdrop.cjs');
 
 const scheme = 'qunxing';
 const origin = scheme + '://local/companion.html';
 const resource = name => path.join(__dirname, name);
 const bundled = fs.existsSync(resource('companion.html'));
 const page = bundled ? resource('companion.html') : resource('../dist/site/companion.html');
-const {packs, paintings} = bundled ? require('./menu.json') : require('./menu.cjs');
+const {packs, paintings, themes} = bundled ? require('./menu.json') : require('./menu.cjs');
 const actionCount = packs.flatMap(p => p.actions).length;
 app.setName('群星');
 app.enableSandbox();
@@ -57,6 +58,7 @@ function start() {
   let cfg;
   try { cfg = options(JSON.parse(fs.readFileSync(prefFile, 'utf8'))); }
   catch { cfg = options(); }
+  const backdrop = createBackdrop({file:resource('Qunxing-Backdrop.exe')});
   function remember() {
     if (!active()) return;
     const {x,y} = win.getBounds();
@@ -75,7 +77,10 @@ function start() {
     autoHideMenuBar:true, skipTaskbar:false, icon,
     webPreferences:{
       session:privateSession(), preload:resource('preload.cjs'),
-      additionalArguments:[cfg.painted?'--qunxing-art=1':'--qunxing-art=0'],
+      additionalArguments:[
+        cfg.painted?'--qunxing-art=1':'--qunxing-art=0',
+        cfg.shuffle?'--qunxing-shuffle=1':'--qunxing-shuffle=0'
+      ],
       sandbox:true, contextIsolation:true, nodeIntegration:false,
       nodeIntegrationInWorker:false, nodeIntegrationInSubFrames:false,
       webviewTag:false, navigateOnDragDrop:false, webSecurity:true,
@@ -164,7 +169,6 @@ function start() {
     const count = cfg.painted ? paintings.length : actionCount;
     if (!Number.isInteger(index) || index < 0 || index >= count) return;
     show(); stopWalking();
-    if (cfg.pause) togglePause();
     send(cfg.painted ? 'painting' : 'action',index);
   }
   function chooseStyle(painted) {
@@ -195,7 +199,22 @@ function start() {
         {label:'精绘 '+actionCount,type:'radio',checked:!cfg.painted,click:()=>chooseStyle(false)},
         {label:'原画 '+paintings.length,type:'radio',checked:cfg.painted,click:()=>chooseStyle(true)}
       ]},
+      {label:'随机动作',type:'checkbox',checked:cfg.shuffle,click:() => {
+        cfg.shuffle=!cfg.shuffle;send('shuffle',cfg.shuffle);remember();
+      }},
       {label:'播放动作',submenu:actions},
+      ...(backdrop ? [backdrop.menu(cfg.backdrop,level=>{
+        cfg.backdrop=level;remember();
+      })] : []),
+      ...(process.platform==='win32' ? [
+        {label:'复制 Codex 配色',submenu:themes.map(({name,variant,code})=>({
+          label:name+' · '+(variant==='light'?'浅色':'深色'),
+          click:()=>require('electron').clipboard.writeText(code)
+        }))},
+        {label:'打开 Codex 设置',click:()=>require('electron').shell.openExternal('codex://settings').catch(()=>{
+          require('electron').dialog.showMessageBox({type:'info',title:'群星',message:'请在 Codex 桌面版中手动打开设置。'});
+        })}
+      ] : []),
       {label:'桌宠大小',submenu:scales.map(size => ({
         label:size+'%',type:'radio',checked:cfg.size===size,
         click:() => { cfg.size=size; place(resize(area(),win.getBounds(),size,cfg.edge),cfg.edge); }
@@ -253,7 +272,8 @@ function start() {
   const ticks = [];
   web.once('did-finish-load',() => {
     ready = true;
-    send('art',cfg.painted);
+    backdrop?.set(cfg.backdrop);
+    send('art',cfg.painted);send('shuffle',cfg.shuffle);
     send('edge',cfg.edge);send('sound',cfg.sound);send('pause',cfg.pause);send('bubbles',cfg.bubbles);
     show();
     ticks.push(setInterval(() => {
@@ -291,6 +311,7 @@ function start() {
   screen.on('display-removed',adapt);
   screen.on('display-metrics-changed',adapt);
   app.once('before-quit',() => {
+    backdrop?.dispose();
     for (const timer of ticks) clearInterval(timer);
     if (tray && !tray.isDestroyed()) tray.destroy();
   });

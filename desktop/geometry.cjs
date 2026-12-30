@@ -21,7 +21,9 @@ function options(saved = {}) {
     edge: edges.includes(saved.edge) ? saved.edge : 'none',
     size: scales.includes(saved.size) ? saved.size : 100,
     top: saved.top !== false, sound: saved.sound === true, bubbles: saved.bubbles !== false,
-    snap: saved.snap !== false, pause: saved.pause === true, painted: saved.painted === true
+    snap: saved.snap !== false, pause: saved.pause === true, painted: saved.painted === true,
+    shuffle: saved.shuffle !== false,
+    backdrop: ['off','light','dark','bright'].includes(saved.backdrop) ? saved.backdrop : 'dark'
   };
 }
 

@@ -302,7 +302,36 @@
 }
 #buddy-dialog select:focus-visible{outline:2px solid var(--secondary)}
 #buddy-dialog #qx-random{width:39px;border:1px solid var(--line);color:var(--accent)}
-#buddy-dialog .qx-options {gap:7px;margin-top:17px}
+#buddy-dialog .qx-shuffle {
+  width:100%;
+  margin-top:11px;
+  padding:8px 10px;
+  border:1px solid var(--line);
+  color:var(--ink);
+  justify-content:flex-start;
+}
+#buddy-dialog .qx-shuffle[aria-pressed=true] {background:var(--qx-wash)}
+#buddy-dialog .qx-shuffle small {font-size:12px;color:var(--muted)}
+#buddy-dialog .qx-shuffle i {
+  flex:none;
+  margin-left:auto;
+  width:30px;
+  height:18px;
+  border-radius:99px;
+  background:var(--muted);
+}
+#buddy-dialog .qx-shuffle i:before {
+  content:"";
+  display:block;
+  margin:3px;
+  width:12px;
+  height:12px;
+  border-radius:50%;
+  background:var(--panel);
+}
+#buddy-dialog .qx-shuffle[aria-pressed=true] i {background:var(--accent)}
+#buddy-dialog .qx-shuffle[aria-pressed=true] i:before {transform:translateX(12px);background:var(--filled)}
+#buddy-dialog .qx-options {gap:7px;margin-top:11px}
 #buddy-dialog .qx-options button {flex:1;padding:0 4px;gap:5px;font-size:12px;border:1px solid var(--line)}
 #buddy-dialog .qx-options [aria-pressed=true] .icon{color:var(--accent)}
 #buddy-dialog #qx-message {min-height:21px;color:var(--muted);font-size:12.5px;line-height:1.65;margin:13px 0 15px}

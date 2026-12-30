@@ -74,6 +74,7 @@ async function build(){
   assert.match(version,/^go version go1\.(?:2[5-9]|[3-9]\d)/,'Install Go 1.25+ or set QUNXING_GO');
   const goRoot=go(['env','GOROOT']);
   const files={...assets};
+  for(const id of ['moonrise','astral','starlight'])files['wallpapers/'+id+'.png']=fs.readFileSync(path.join(root,'artwork',id+'.png'));
   for(const [arch,name] of Object.entries(arches)){
     const target=path.join(cache,name);
     go(['build','-p','2','-trimpath','-buildvcs=false','-mod=readonly','-ldflags',
@@ -89,7 +90,7 @@ async function build(){
   files['安装说明.txt']=text('\ufeff'+read('安装说明.txt'));
   files['bin/Go-LICENSE.txt']=fs.readFileSync(path.join(goRoot,'LICENSE'));
   const themes=colors.map(t=>({...t,code:nativeCodes.Windows[t.id]}));
-  files['切换配色.html']=Buffer.from(read('guide.html').replace('__THEMES__',JSON.stringify(themes).replaceAll('<','\\u003c')));
+  files['切换配色.html']=Buffer.from(read('guide.html').replace('__RELEASE__','https://github.com/shrikayuki/astra_codex_theme/releases/tag/v'+require('../package.json').version).replace('__THEMES__',JSON.stringify(themes).replaceAll('<','\\u003c')));
   const zip=new JSZip();
   for(const [name,bytes] of Object.entries(files)){
     zip.file(prefix+name,bytes,{date:new Date('2026-01-01T00:00:00Z'),createFolders:false,

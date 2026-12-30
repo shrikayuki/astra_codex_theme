@@ -1,9 +1,13 @@
 群星  /  龙娘桌宠
 
 从「群星 · 星航」开始，舰长会举卡、眨眼、振翅和挥手。想摸摸头或蹭蹭手心，试试「群星 · 摸摸」和「群星 · 贴贴」。
-双击 qunxing.html 可离线预览、切换画风、摸头、保存透明贴纸、混搭或开小窗。合集附有透明立绘 captain.png。
+双击 qunxing.html，精绘模式可直接随机连播 54 个动作。可以摸头、保存透明贴纸、混搭或开小窗。合集附有透明立绘 captain.png。
 
-在 Codex 中使用
+要在桌面养一只随机播放 54 个动作的群星，请下载独立桌宠，完整解压后运行 Qunxing.exe。
+https://github.com/shrikayuki/astra_codex_theme/releases/tag/v4.1.0
+Windows 版还会在 Codex 主窗口右侧显示月牙龙娘。右键桌宠可以切换背景浓度。
+
+在 Codex 中使用原生九状态桌宠
 
 1. 解压后打开 pet，把喜欢的角色目录整体复制到下方路径。没有 pets 文件夹就新建一个。如果已有同名桌宠，先备份。
    Windows    %USERPROFILE%\.codex\pets\

@@ -17,8 +17,8 @@ const findById=(items,id)=>items.find(x=>x.id===id) || items[0];
 let theme=findById(colors,prefs.get('tone','nebula'));
 const coverPacks={captain:'qunxing-star',hug:'qunxing-hug',momo:'qunxing-momo',sweet:'qunxing-sweet',dream:'qunxing-dream',cruise:'qunxing-orbit'};
 const coverForPack=pack=>art.find(a=>coverPacks[a.id]===pack.id);
-const portrait=id=>Object.hasOwn(coverPacks,id);
-let picture=findById(art,prefs.get('picture','starlight'));
+const portrait=id=>id==='astral'||Object.hasOwn(coverPacks,id);
+let picture=findById(art,prefs.get('picture','moonrise'));
 let platform=prefs.get('platform',isMac?'macOS':'Windows');
 if(!['macOS','Windows'].includes(platform)) platform='Windows';
 let drafts=prefs.get('saved',[]);
@@ -264,7 +264,7 @@ function palette(){
     <div class="color-chips">${chips.map(([label,hex])=>`<button data-color="${hex}" title="复制 ${hex}"><span style="background:${hex}"></span><small>${label}</small><code>${hex}</code></button>`).join('')}</div>
     <div class="split-title"><h3>导入桌面配色</h3>${osSelect()}</div>
     ${nativeGuide()}
-    <p class="small">原生主题包含配色、字体和代码高亮。启动台的布局、插画和桌宠是独立资源。</p>
+    <p class="small">原生主题码包含配色、字体和代码高亮。在「获取主题」下载 Windows 桌宠，即可让龙娘立绘随 Codex 窗口显示。</p>
     ${nativeButtons()}`);
 }
 let galleryOffset=0,expandedArt=0;
@@ -285,7 +285,9 @@ function photo(a,idx){
 }
 function gallery(){
   const restore=sheetName==='fullArt';
-  const group=isPortrait=>art.map((a,idx)=>portrait(a.id)===isPortrait?photo(a,idx):'').join('');
+  const group=isPortrait=>art.flatMap((item,idx)=>portrait(item.id)===isPortrait?[idx]:[])
+    .sort((a,b)=>Number(art[b].id==='moonrise')-Number(art[a].id==='moonrise'))
+    .map(idx=>photo(art[idx],idx)).join('');
   show('gallery','壁纸画廊','Images',`
     <div id="user-wallpaper"></div>
     <div class="split-title"><h3>星海壁纸</h3><small>原尺寸 PNG</small></div>
@@ -351,6 +353,11 @@ function petPath(){
   const base=platform==='Windows'?'%USERPROFILE%\\.codex\\pets\\':'~/.codex/pets/';
   return base+currentPack().id;
 }
+function desktopPack(){
+  return `<div class="guide-entry qx-roaming"><b>一只群星 · 随机播放 54 个动作</b>
+    <p>解压 Windows 版后双击 Qunxing.exe。回到 Codex 时右侧会出现月牙龙娘，右键桌宠可以调节背景浓度。若已显示原生桌宠，输入 <code>/pet</code> 隐藏她就只剩一只。</p>
+    <div class="buttons">${['x64','arm64'].map(arch=>`<a class="sub-btn" rel="noopener noreferrer" target="_blank" href="${KIT.release}/Qunxing-Windows-${arch}.zip">${i('Download')}Windows ${arch==='x64'?'x64':'ARM64'}</a>`).join('')}</div></div>`;
+}
 function petPanel(){
   const pack=currentPack();
   const display='群星 · '+pack.name;
@@ -363,6 +370,7 @@ function petPanel(){
     </div>
     <div class="track-grid">${pack.actions.map(([name],idx)=>`<button data-track="${idx}" title="${tracks[idx][0]}" aria-pressed="${idx===trackIndex}">${name}</button>`).join('')}</div>
     <div class="end pack-links">${btn('安装说明','CircleHelp','data-guide="pet"')}${packButtons()}</div>
+    <p class="small">启动台里的龙娘会自动随机播放所有精绘动作。上方展示的是 Codex 原生桌宠，每套有 9 个状态。</p>
     <div class="split-title"><h3>添加到 Codex</h3>${osSelect()}</div>
     <p>把 <code>${pack.id}</code> 文件夹放到 <code>pets</code> 里。在 <b>设置 → 桌宠（Pets）</b> 刷新并选「${display}」，输入 <code>/pet</code> 显示她。</p>
     <div class="path-sample"><code>${splitPath(petPath())}</code><button data-action="copy-path" class="icon-btn" aria-label="复制桌宠路径">${i('Copy')}</button></div>`);
@@ -395,7 +403,8 @@ function guide(){
       ${pickers()}${nativeGuide()}${nativeButtons()}
       <p class="small">导入只替换对应模式的外观。若当前版本没有「导入」，请在外观里手动填写配色页的颜色值。插画和桌宠请分别查看对应标签。</p>`,
     skin:`
-      <h3>给桌面端添加角色立绘</h3>
+      ${desktopPack()}
+      <h3>导入第三方主题管理器</h3>
       <p>下面是两个第三方主题管理器的素材包。任选与你现有工具匹配的格式，不需要同时安装。没有这些工具时可以直接用本地启动台欣赏完整画面。</p>
       <div class="guide-entry"><b>Codex Skin Switcher</b><p>在主题库中选「导入主题包」，选择下方 ZIP，再选「应用」。包内含横幅、背景、立绘和预览。</p>
       ${download('skins/Qunxing-Skin-Switcher.zip','Skin Switcher 包')}</div>
@@ -403,7 +412,8 @@ function guide(){
       ${download('skins/Qunxing-Dream-Skin.zip','Dream Skin 包')}</div>
       <p class="small">两种工具都独立于 Codex，运行时需要访问本地应用调试接口。请先评估工具权限和版本兼容性。需要恢复时，在管理器中选择恢复原生外观。</p>`,
     pet:`
-      <h3>添加群星桌宠</h3>
+      ${desktopPack()}
+      <h3>添加九状态原生桌宠</h3>
       <ol><li>${offline?'打开完整包的 pet 文件夹。':'解压后打开 pet 文件夹。单套包解压后直接得到角色目录。'}</li>
       <li>把喜欢的角色文件夹（例如 <code>${currentPack().id}</code>）放到 <code>${petDir}pets</code> 里。若设置了 <code>CODEX_HOME</code>，请使用该位置的 pets 目录。已有同名目录时先备份。</li>
       <li>最终应有 <code>${petPath()}</code>，其中直接包含 <code>pet.json</code> 和 <code>spritesheet.webp</code>。</li>
@@ -447,6 +457,7 @@ function downloadPanel(){
       <div><span class="caption">QUNXING</span><h3>群星</h3><p><span>${colors.length} 套配色 · ${art.length} 幅画</span><span>${packs.length} 套精绘${petArt?' · 1 套原画':''}</span></p></div>
       ${offline?btn('安装指南','BookOpen','data-open="guide"','primary'):download('Qunxing-Codex.zip','下载完整包','primary')}
     </div>
+    ${desktopPack()}
     <div class="qx-featured">${featuredPack(false)}${petArt?featuredPack(true):''}</div>
     <div class="split-title"><h3>原生主题码</h3>${osSelect()}</div>
     ${pickers()}

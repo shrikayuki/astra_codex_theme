@@ -59,7 +59,8 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(414px,clamp(
 .theatre{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;position:relative;align-self:stretch}
 .ground{display:grid;place-items:center;position:relative;width:100%;min-height:438px;height:clamp(458px,66svh,700px)}
 .halo{position:absolute;width:min(116%,85svh,831px);max-width:none;pointer-events:none;top:52%;left:50%;transform:translate(-50%,-50%);opacity:.89}
-.character{position:absolute;bottom:2%;left:50%;translate:-50% 0;width:auto;height:86%;max-width:100%;aspect-ratio:12/13;transform-origin:50% 78%;display:flex;align-items:end;justify-content:center;cursor:grab;outline-offset:0;user-select:none;border-radius:49%;-webkit-user-select:none;touch-action:manipulation}
+.character{position:absolute;bottom:2%;left:50%;translate:calc(-50% + var(--pet-x,0px)) var(--pet-y,0px);width:auto;height:86%;max-width:100%;aspect-ratio:12/13;transform-origin:50% 78%;display:flex;align-items:end;justify-content:center;cursor:grab;outline-offset:0;user-select:none;border-radius:49%;-webkit-user-select:none;touch-action:pan-y pinch-zoom}
+.ground .float-shadow,.ground .confetti .icon{translate:var(--pet-x,0px) var(--pet-y,0px)}
 .character>.screen{contain:paint;will-change:transform;object-fit:contain}
 .character>svg,.character>.screen{width:100%;height:auto;max-height:100%;overflow:visible;filter:drop-shadow(0 7px 0 #fff7ff68)}
 button.character:active{cursor:grabbing;transform:translateY(3px) scale(.987)}
@@ -91,6 +92,7 @@ h2{font-size:21px;gap:10px;font-weight:800;letter-spacing:.04em}
 h2 .icon{width:24px;height:24px;stroke:var(--orchid);stroke-width:2}
 .album-title h2 .icon{fill:#e7d6ff;rotate:-8deg}
 .auto{gap:10px;color:var(--sub);font-size:13px;min-height:32px;font-weight:550}
+.auto small{font-variant-numeric:tabular-nums;color:var(--purple);font-weight:650;font-size:12px;white-space:nowrap}
 .auto>span{display:block;height:21px;width:36px;position:relative;border-radius:22px;background:#ccc1df;box-shadow:inset 0 1px 3px #61408f2b;transition:background .16s}
 .auto>span::before{content:"";position:absolute;width:15px;height:15px;left:3px;top:3px;background:white;box-shadow:0 2px 4px #7240c238;border-radius:50%;transition:transform .16s}
 .auto[aria-checked="true"]>span{background:#8862cf}
@@ -159,12 +161,14 @@ body.mini{display:grid;place-items:center;min-height:100vh;min-height:100svh}
 .mini main{display:block;padding:0;margin:0;width:100%}
 .mini .ground{height:calc(100svh - 63px);min-height:152px}
 .mini .halo{width:min(100vw,90svh)}
-.mini .character{height:89%}
+.mini .character{height:89%;touch-action:none}
 .mini .character>svg,.mini .character>.screen{filter:drop-shadow(0 4px 2px #8272bb40)}
 .mini .speech{padding:4px 11px;font-size:12px;min-height:28px;margin-top:4px}
 .mini .speech .icon{width:15px;height:15px}
 .mini .bar{padding:1px 9px}
 .mini .bar .tool{width:34px;height:34px}
+.mini .auto{margin-left:4px;gap:7px;font-size:12px}
+.mini .auto small{display:none}
 .mini .player{margin-bottom:9px}
 @media(max-height:790px) and (min-width:901px){
  .topbar{padding-top:16px}
@@ -282,6 +286,11 @@ body.mini{display:grid;place-items:center;min-height:100vh;min-height:100svh}
  .actions .mix,.actions .soft{gap:5px;font-size:12px}
  .album{padding-inline:10px}
  .grid{gap:6px}
+ .auto small{font-size:11px}
+}
+@media(max-width:275px){
+ .mini .bar{padding:1px 5px}
+ .mini .auto{font-size:0;margin:0;gap:0}
 }
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important}

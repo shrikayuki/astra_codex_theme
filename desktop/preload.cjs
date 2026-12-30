@@ -2,8 +2,11 @@
 // The isolated renderer gets no Node, file, shell or arbitrary IPC access.
 const {contextBridge, ipcRenderer} = require('electron');
 contextBridge.exposeInMainWorld('qunxingDesktop', {
-  // Supply only the startup style so the first frame has the saved look.
-  config: {painted: process.argv.includes('--qunxing-art=1')},
+  // Only startup display options cross this bridge. No file access or paths.
+  config: {
+    painted: process.argv.includes('--qunxing-art=1'),
+    shuffle: !process.argv.includes('--qunxing-shuffle=0')
+  },
   drag(stage) {
     if (['start', 'move', 'end'].includes(stage)) ipcRenderer.send('qx:drag', stage);
   },

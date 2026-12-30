@@ -53,6 +53,12 @@ function geometryTests() {
   assert.equal(options().painted,false);
   assert.equal(options({painted:true}).painted,true);
   assert.equal(options({painted:false}).painted,false);
+  assert.equal(options({size:125,painted:true}).shuffle,true);
+  assert.equal(options({shuffle:false}).shuffle,false);
+  assert.equal(options({shuffle:'false'}).shuffle,true);
+  assert.equal(options().backdrop,'dark');
+  assert.equal(options({backdrop:'bad'}).backdrop,'dark');
+  for(const backdrop of ['off','light','dark','bright'])assert.equal(options({backdrop}).backdrop,backdrop);
   console.log('Desktop bounds, edge snapping, size changes and transparent hit coordinates OK');
 }
 
@@ -67,7 +73,10 @@ function bridgeTests() {
   }};
   vm.runInNewContext(read(path.join(desktop,'preload.cjs')),sandbox);
   assert.deepEqual(Object.keys(exposed).sort(),['config','drag','hit','menu','onEvent','quit']);
-  assert.deepEqual({...exposed.config},{painted:false});
+  assert.deepEqual({...exposed.config},{painted:false,shuffle:true});
+  sandbox.process.argv=['--qunxing-art=1','--qunxing-shuffle=0'];
+  vm.runInNewContext(read(path.join(desktop,'preload.cjs')),{...sandbox});
+  assert.deepEqual({...exposed.config},{painted:true,shuffle:false});
   exposed.drag('unknown');exposed.drag('start');exposed.drag('move');exposed.drag('end');
   exposed.hit('false');exposed.hit(false);exposed.menu();exposed.quit();
   assert.deepEqual(messages,[['qx:drag','start'],['qx:drag','move'],['qx:drag','end'],['qx:hit',false],['qx:menu'],['qx:quit']]);
@@ -249,7 +258,7 @@ async function codexTests() {
 async function archiveTests() {
   const html = fs.readFileSync(dist('site','companion.html'));
   const expected = await assets(html);
-  for (const target of ['source','win32-x64','linux-x64']) {
+  for (const target of ['source','win32-x64','win32-arm64','linux-x64']) {
     const {name,prefix,appPath,binary} = archiveInfo(target);
     const file = dist(name+'.zip');
     const zip = await JSZip.loadAsync(fs.readFileSync(file),{checkCRC32:true});
@@ -261,7 +270,18 @@ async function archiveTests() {
     if (target === 'source') assert(zip.file(prefix+'package-lock.json'));
     else {
       const vendor = await JSZip.loadAsync(runtimeBytes(target));
-      const exe = target === 'win32-x64' ? 'electron.exe' : 'electron';
+      const windows=target.startsWith('win32-');
+      const exe = windows ? 'electron.exe' : 'electron';
+      if (windows) {
+        const helper=await zip.file(appPath+'Qunxing-Backdrop.exe').async('nodebuffer');
+        assert.equal(sha256(helper),sha256(fs.readFileSync(require('../tools/backdrop.cjs').executable(target.slice(6)))));
+        assert.equal(helper.readUInt16LE(helper.readUInt32LE(0x3c)+4),target.endsWith('arm64')?0xaa64:0x8664);
+        assert(zip.file(appPath+'Go-LICENSE.txt'));
+      } else assert(!zip.file(appPath+'Qunxing-Backdrop.exe'));
+      for (const picture of ['moonrise','astral','starlight']) {
+        const data=await zip.file(prefix+'wallpapers/'+picture+'.png').async('nodebuffer');
+        assert.equal(sha256(data),sha256(fs.readFileSync(path.join(root,'artwork',picture+'.png'))));
+      }
       assert(!zip.file(prefix+'resources/default_app.asar'));
       for (const [name,entry] of Object.entries(vendor.files)) {
         if (name==='resources/default_app.asar' || entry.dir) continue;
@@ -284,7 +304,11 @@ async function hostTest(mock = false) {
   const host = path.join(temp,'host'), home=path.join(temp,'profile');
   fs.mkdirSync(host);fs.mkdirSync(home);fs.mkdirSync(path.join(home,'.qunxing-codex'));
   const fixture = Buffer.from('<!doctype html><body class="desktop-buddy"><script>window.qunxingDesktop.onEvent(e=>document.body.dataset[e.type]=String(e.value))</script>');
-  const source = mock ? fixture : fs.readFileSync(dist('site','companion.html'));
+  let source = fixture;
+  if (!mock && process.argv.includes('--source')) {
+    await Promise.all([require('../tools/painted.cjs').prepare(),require('../tools/cels.cjs').prepareBrowser()]);
+    source = Buffer.from(require('../tools/companion.cjs').documentPage());
+  } else if (!mock) source = fs.readFileSync(dist('site','companion.html'));
   const files = await assets(source);
   for (const [file,data] of Object.entries(files)) fs.writeFileSync(path.join(host,file),data);
   const runner = path.join(temp,'runner.cjs');
@@ -319,7 +343,7 @@ async function hostTest(mock = false) {
           assert.equal(prefs.nodeIntegration,false);
           assert.equal(web.isDevToolsOpened(),false);
           assert.deepEqual((await execute('Object.keys(window.qunxingDesktop||{}).sort()')),['config','drag','hit','menu','onEvent','quit']);
-          assert.deepEqual((await execute('window.qunxingDesktop.config')),{painted:false});
+          assert.deepEqual((await execute('window.qunxingDesktop.config')),{painted:false,shuffle:true});
           assert.equal(await execute('typeof require'),'undefined');
           assert.equal(await execute('typeof process'),'undefined');
           async function expect(src,want){
@@ -340,6 +364,13 @@ async function hostTest(mock = false) {
           const row=fixture?'document.body.dataset.painting':"document.querySelector('#qx-buddy')?.dataset.row";
           await expect(style,'false');
           await openMenu();
+          const preference=()=>JSON.parse(fs.readFileSync(require('node:path').join(app.getPath('userData'),'qunxing-window.json'),'utf8'));
+          const shuffle=fixture?'document.body.dataset.shuffle':"document.querySelector('#qx-buddy')?.dataset.shuffle";
+          await expect(shuffle,'true');
+          assert.equal(choose('随机动作').checked,true);
+          choose('随机动作').click();await expect(shuffle,'false');
+          assert.equal(preference().shuffle,false);
+          await openMenu();assert.equal(choose('随机动作').checked,false);
           const labels = choose('桌宠画风').submenu.map(item=>item.label);
           assert.deepEqual(labels,['精绘 54','原画 9']);
           assert(choose('桌宠画风').submenu[0].checked);
@@ -401,9 +432,10 @@ async function hostTest(mock = false) {
                 fs.writeFileSync(__dirname+'/cel-'+index+'.png',Buffer.from(url.split(',')[1],'base64'));
               }
             }
+            assert.equal(preference().pause,true);
+            await openMenu();choose('继续动作').click();
             console.log('All 54 menu actions, 5 sizes, pause, side peek and recall OK');
           }
-          const preference=()=>JSON.parse(fs.readFileSync(require('node:path').join(app.getPath('userData'),'qunxing-window.json'),'utf8'));
           choose('桌宠画风').submenu[1].click();await expect(style,'true');
           assert.equal(preference().painted,true);
           await openMenu();
@@ -429,7 +461,10 @@ async function hostTest(mock = false) {
           assert.equal(preference().painted,false);
           await openMenu();
           assert.equal(choose('播放动作').submenu.length,6);
-          console.log('9 illustration actions and style persistence OK');
+          assert.equal(preference().shuffle,false);
+          choose('随机动作').click();await expect(shuffle,'true');
+          assert.equal(preference().shuffle,true);
+          console.log('9 illustration actions, style and automatic shuffle persistence OK');
           require('./host/pulse.cjs').emit('waiting');
           await expect(fixture?'document.body.dataset.state':current,fixture?'waiting':'42');
           require('./host/pulse.cjs').emit('done');

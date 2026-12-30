@@ -10,7 +10,7 @@ const {raster,fingerprint}=require('./mochi.cjs');
 const cels=require('./cels.cjs');
 const {createHash}=require('node:crypto');
 function runtime(includeZip=true){
- const modules=['draw','painted','model','catalog','moves'];
+ const modules=['draw','painted','model','catalog','moves','shuffle'];
  const table=modules.map(name=>JSON.stringify(name)+':function(module,require){\n'+read('pet/'+name+'.cjs')+'\n}').join(',\n');
  const originals=require('./painted.cjs').assets();
  const jszip=fs.readFileSync(require.resolve('jszip/dist/jszip.min.js'),'utf8');

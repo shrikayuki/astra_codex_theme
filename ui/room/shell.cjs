@@ -37,7 +37,7 @@ ${sprites()}
     <div class="ground">
       ${halo()}
       <div class="float-shadow"></div>
-      <button type="button" class="character" id="pat" aria-label="摸摸群星的头" title="点一下，摸摸头">
+      <button type="button" class="character" id="pat" aria-label="摸摸群星的头" title="点一下摸头，拖动调整位置">
         <svg viewBox="${viewBox}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           ${defs}
           <g id="live"></g>
@@ -60,13 +60,13 @@ ${sprites()}
         ${pill('photo','Camera','保存当前动作的透明贴纸')}
         ${pill('pocket','PictureInPicture2','打开桌宠小窗')}
       </div>
-      <p class="hint">${i('HandHeart')} 点群星，就能摸摸头</p>
+      <p class="hint">${i('HandHeart')} 点一下摸头 · 拖动调整位置</p>
     </div>
   </section>
   <section class="album" aria-label="群星动作图鉴">
     <div class="album-title">
       <h2>${i('Sparkles')} 动作图鉴</h2>
-      <button class="auto" role="switch" aria-checked="false" id="auto">自动连播<span aria-hidden="true"></span></button>
+      <button class="auto" role="switch" aria-checked="true" id="auto"><small id="round" aria-hidden="true">1 / 54</small>随机连播<span aria-hidden="true"></span></button>
     </div>
     <div class="atlas-controls">
      <div class="editions" role="group" aria-label="画风">
@@ -82,7 +82,7 @@ ${sprites()}
       ${packs[4].actions.map(([name],r)=>`<button class="pose" data-pose="${r}" aria-pressed="${r===0}"><span aria-hidden="true" class="thumb" style="--x:4;--y:${r}"></span><span class="name">${name}</span><span class="pin">${i('Check')}</span></button>`).join('')}
     </div>
     <div class="actions">
-      <button class="soft" id="random">${i('Dices')}随机动作</button>
+      <button class="soft" id="random" title="立即随机换一个动作">${i('Dices')}换个动作</button>
       <button class="mix" id="mix">${i('WandSparkles')}混搭动作</button>
     </div>
   </section>
@@ -102,7 +102,7 @@ ${sprites()}
       </li>
       <li><b>在应用里唤醒她</b><p>打开「设置 → 桌宠（Pets）」刷新，选择「群星 · 星航」等角色，输入 <code>/pet</code> 显示或隐藏。图形终端可用 <code>/pets qunxing-star</code>。</p></li>
     </ol>
-    <p class="note">Codex 按任务状态触发每套的 9 个动作。手动点选、台词、拍照和小窗是互动页功能。开启系统的减少动态效果后，应用可能显示静帧。</p>
+    <p class="note">图鉴和小窗可随机连播全部 54 个精绘动作，或单独轮播 9 张原画。点选动作会从它开始新一轮，关闭随机连播可循环当前动作。开启系统的减少动态效果后，点播放再开始。Codex 内每套桌宠按任务状态触发 9 个动作。</p>
     <a class="primary large" id="download-all" href="Qunxing-Moe.zip" download>${i('Download')}下载七套桌宠</a>
     <button class="soft large" id="got-it" hidden>知道啦</button>
   </div>

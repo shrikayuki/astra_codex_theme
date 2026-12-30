@@ -44,7 +44,8 @@ async function checkGuide(directory){
       assert.equal(await page.evaluate(()=>window.copied),nativeCodes.Windows[color.id]);
       assert.equal(await page.locator('textarea').inputValue(),nativeCodes.Windows[color.id]);
     }
-    await page.locator('a').click();
+    assert.equal(await page.locator('a').last().getAttribute('href'),'https://github.com/shrikayuki/astra_codex_theme/releases/tag/v'+require('../package.json').version);
+    await page.locator('footer a').click();
     assert.equal(await page.evaluate(()=>window.requested),'codex://settings');
     await page.evaluate(()=>{window.rejectCopy=true});
     await page.locator('button').first().click();
@@ -90,6 +91,7 @@ async function main(){
   const packageZip=await JSZip.loadAsync(bytes,{checkCRC32:true});
   const files=await payload(),hash=digest(files);
   const expected=[...Object.keys(files),'安装群星.cmd','恢复原状.cmd','安装说明.txt','切换配色.html',
+    'wallpapers/astral.png','wallpapers/starlight.png','wallpapers/moonrise.png',
     'bin/Go-LICENSE.txt',...Object.values(arches).map(name=>'bin/'+name)];
   assert.deepEqual(Object.keys(packageZip.files).sort(),expected.map(n=>prefix+n).sort());
   fs.mkdirSync(cache,{recursive:true});
@@ -111,6 +113,7 @@ async function main(){
     assert.equal(entry.unsafeOriginalName,prefix+key);
     const data=await entry.async('nodebuffer');
     if(files[key])assert(data.equals(files[key]),key);
+    if(key.startsWith('wallpapers/'))assert(data.equals(fs.readFileSync(path.join(__dirname,'../artwork',path.basename(key)))));
     const dest=path.join(directory,key);
     fs.mkdirSync(path.dirname(dest),{recursive:true});
     fs.writeFileSync(dest,data,{flag:'wx'});

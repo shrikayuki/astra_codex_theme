@@ -183,14 +183,15 @@ async function run(){
       size:card.querySelector('.photo-meta small').textContent,
       pack:card.querySelector('[data-outfit]')?.dataset.outfit
     })));
-    assert.deepEqual(cards.map(c=>c.id),['starlight','orbit','captain','hug','momo','sweet','dream','cruise']);
+    assert.deepEqual(cards.map(c=>c.id),['moonrise','starlight','orbit','captain','hug','momo','sweet','dream','cruise','astral']);
     for(const [index,card] of cards.entries()){
       assert.equal(card.src,'wallpapers/'+card.id+'.png');
       const {width,height,hasAlpha}=await sharp(path.join(assets,card.src)).metadata();
       assert.equal(card.size.replaceAll(' ',''),width+'×'+height);
-      if(index>1){
+      if(index>2){
         assert.equal(hasAlpha,true,card.id);
-        assert.equal(Number(card.pack),[4,5,0,1,2,3][index-2]);
+        if(card.id==='astral')assert.equal(card.pack,undefined);
+        else assert.equal(Number(card.pack),[4,5,0,1,2,3][index-3]);
       }
     }
     await click('[data-art=hug] [data-image]');

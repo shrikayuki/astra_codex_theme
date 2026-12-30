@@ -50,7 +50,8 @@ async function starter(companions){
   return zip({'pet.json':json(manifest),'spritesheet.webp':data},'qunxing-mix/');
 }
 async function main(){
-  const data={colors,nativeCodes,prompts,art,quotes,tracks,packs,petArt};
+  const release='https://github.com/shrikayuki/astra_codex_theme/releases/download/v'+require('../package.json').version;
+  const data={colors,nativeCodes,prompts,art,quotes,tracks,packs,petArt,release};
   const room=await require('./room.cjs').buildRoom();
   const player=engine();
   const ui={
@@ -82,15 +83,15 @@ async function main(){
     write(pack.id+'.zip',await zip(single,pack.id+'/'));
   }
 
-  const ambient=read('artwork/orbit.png'), wallpaper=read('artwork/starlight.png');
+  const wallpaper=read('artwork/moonrise.png');
   // Encode the engine-specific display sizes from the original, unmodified art.
   const [mini,wallpaperJpeg,heroWide]=await Promise.all([
     sharp(wallpaper).resize(640,360).webp({quality:93}).toBuffer(),
     sharp(wallpaper).resize(1920,1080).jpeg({quality:97,chromaSubsampling:'4:4:4'}).toBuffer(),
     sharp(wallpaper).resize(1280,380,{fit:'cover',position:'north'}).png().toBuffer()
   ]);
-  const switchPack={'theme.json':json(switcher),'hero.png':heroWide,'ambient-background.png':ambient,
-    'portrait-card.png':read('artwork/captain.png'),'preview.webp':mini};
+  const switchPack={'theme.json':json(switcher),'hero.png':heroWide,'ambient-background.png':wallpaper,
+    'portrait-card.png':read('artwork/astral.png'),'preview.webp':mini};
   const dreamPack={'theme.json':json(dream),'background.jpg':wallpaperJpeg};
   const terminal=terminalFiles();
   const files={
