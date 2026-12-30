@@ -3,23 +3,44 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {createHash}=require('node:crypto');
 const sharp=require('sharp');
-const {svg}=require('../pet/model.cjs');
+const {lights}=require('../pet/model.cjs');
+const {W,H,pathFor,files}=require('./cels.cjs');
 const {pose,cell}=require('../pet/moves.cjs');
 const {tracks,manifests}=require('../pet/catalog.cjs');
 const cache=path.resolve(__dirname,'../.cache/moe');
-async function raster(v,width=192,opts={}){
-  const w=Math.max(768,width*2),h=w*13/12;
-  if(!Number.isInteger(h)||width%12)throw Error('Width must be a multiple of twelve');
-  const source=svg(v,w,opts.background);
-  if(/undefined|NaN|Infinity/.test(source))throw Error('Invalid geometry');
-  return sharp(Buffer.from(source)).ensureAlpha().resize(width,width*13/12);
+// Reuse decoded, correctly scaled cels for the poster, native rows and video.
+// Limit the cache to the active poses rather than holding all 216 in memory.
+const scaled=new Map();
+function tile(id,frame,width){
+ const key=[id,frame,width].join('-');
+ if(!scaled.has(key)){
+   const source=sharp(pathFor(id)).extract({left:(frame%2)*W,top:(frame>>1)*H,width:W,height:H});
+   scaled.set(key,source.resize(width).ensureAlpha().raw().toBuffer({resolveWithObject:true}));
+   if(scaled.size>36)scaled.delete(scaled.keys().next().value);
+ }
+ return scaled.get(key);
 }
+async function raster(v,width=192,opts={}){
+ if(!Number.isInteger(width)||width%12||width<=0)throw Error('Width must be a multiple of twelve');
+ const height=width*13/12,scale=width/192;
+ const {data:input,info:raw}=await tile(v.id,v.frame,Math.round(v.w*scale));
+ const effects=lights(v);
+ if(/undefined|NaN|Infinity/.test(effects))throw Error('Invalid geometry');
+ const foreground=Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 208" width="${width}" height="${height}" stroke-linecap="round" stroke-linejoin="round">${effects}</svg>`);
+ return sharp({create:{width,height,channels:4,background:opts.background||'#0000'}})
+  .composite([{input,raw,left:Math.round(v.x*scale),top:Math.round(v.y*scale)},{input:foreground}]);
+}
+let digest;
 function fingerprint(){
+ if(digest)return digest;
  const hash=createHash('sha256').update(fs.readFileSync(__filename)).update(JSON.stringify(sharp.versions));
- for(const file of ['model','body','props','captain','portrait','costume','choreo','orbit','moves','catalog','draw']){
+ for(const file of files())hash.update(fs.readFileSync(file));
+ hash.update(JSON.stringify({W,H}));
+ for(const file of ['model','moves','catalog','draw']){
   hash.update(fs.readFileSync(path.resolve(__dirname,'../pet',file+'.cjs')));
  }
- return hash.digest('hex').slice(0,18);
+ digest=hash.digest('hex').slice(0,18);
+ return digest;
 }
 async function renderSheet(pack){
  const key=path.join(cache,manifests[pack].id+'-'+fingerprint()+'.webp');
@@ -58,4 +79,4 @@ if(require.main===module){
   }
  }).catch(e=>{console.error(e);process.exitCode=1;});
 }
-module.exports={raster,renderSheet,renderPacks};
+module.exports={raster,renderSheet,renderPacks,fingerprint};

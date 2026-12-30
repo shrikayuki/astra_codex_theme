@@ -3,14 +3,13 @@ const {icon:i,license,sprites}=require('../art.cjs');
 const {sky,halo,logo,fave,seals}=require('./sky.cjs');
 const {packs,tracks}=require('../../pet/catalog.cjs');
 const {petArt}=require('../../pet/painted.cjs');
-const {defs,rig,viewBox}=require('../../pet/model.cjs');
-const {pose}=require('../../pet/moves.cjs');
+const {defs,viewBox}=require('../../pet/model.cjs');
 const pill=(id,ico,title)=>`<button class="tool" id="${id}" type="button" title="${title}" aria-label="${title}">${i(ico)}</button>`;
 const close=`<button class="tool close" type="button" aria-label="关闭">${i('X')}</button>`;
 const escapeLicense=license.replaceAll('--','—');
 function shell({css,bundle,script,custom,thumbs}){
  return `<!doctype html>
-<html lang="zh-CN" data-sky="day" data-pack="6">
+<html lang="zh-CN" data-sky="day" data-pack="4">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
@@ -41,7 +40,7 @@ ${sprites()}
       <button type="button" class="character" id="pat" aria-label="摸摸群星的头" title="点一下，摸摸头">
         <svg viewBox="${viewBox}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           ${defs}
-          <g id="live">${rig(pose(4,0,0))}</g>
+          <g id="live"></g>
         </svg>
       </button>
       <div class="speech" id="speech"><span>指挥官，等你好久啦！</span>${i('Heart')}</div>
@@ -71,7 +70,7 @@ ${sprites()}
     </div>
     <div class="atlas-controls">
      <div class="editions" role="group" aria-label="画风">
-      <button id="animated" aria-pressed="true">${i('PawPrint')}灵动 <small>54</small></button>
+      <button id="animated" aria-pressed="true">${i('PawPrint')}精绘 <small>54</small></button>
       <button id="painted" aria-pressed="false">${i('Palette')}原画 <small>9</small></button>
      </div>
      <div class="sets" id="native-sets" role="group" aria-label="动作包">
@@ -92,7 +91,7 @@ ${sprites()}
   <div class="title"><h2 id="install-title">${i('PawPrint')}把群星带回桌面</h2>${close}</div>
   <div class="inner">
     <ol class="steps">
-      <li><b>解压桌宠包</b><p>打开 <code>pet</code> 文件夹。原画版和六套灵动版可以同时保留，也可以只装喜欢的那一个。</p>
+      <li><b>解压桌宠包</b><p>打开 <code>pet</code> 文件夹。原画版和六套精绘版可以同时保留，也可以只装喜欢的那一个。</p>
         <div class="pet-folders">${[...packs,petArt].map((o,k)=>`<div>${seals[k]||i('Palette')}${o.name} <code>${o.id}</code></div>`).join('')}</div>
       </li>
       <li><b>复制整个角色文件夹</b><p>放到对应系统的目录中。文件夹的下一层直接放 <code>pet.json</code> 和精灵图。自定义了 <code>CODEX_HOME</code> 时，使用其下的 <code>pets</code> 目录。</p>
@@ -111,7 +110,7 @@ ${sprites()}
 <dialog id="mixer" aria-labelledby="mix-title">
   <div class="title"><h2 id="mix-title">${i('WandSparkles')}混搭动作</h2>${close}</div>
   <div class="inner">
-    <p>从灵动和原画中为 9 个状态各挑一个动作。点左边的小群星可以预览。</p>
+    <p>从精绘和原画中为 9 个状态各挑一个动作。点左边的小群星可以预览。</p>
     <div class="selector">
       <div class="mix-list">
        ${tracks.map(([state],row)=>`<div class="mix-row">

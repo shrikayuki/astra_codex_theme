@@ -6,16 +6,18 @@ const root=path.resolve(__dirname,'..');
 const read=name=>fs.readFileSync(path.join(root,name),'utf8');
 const shell=require('../ui/room/shell.cjs');
 const {pose}=require('../pet/moves.cjs');
-const {svg}=require('../pet/model.cjs');
+const {raster,fingerprint}=require('./mochi.cjs');
+const cels=require('./cels.cjs');
 const {createHash}=require('node:crypto');
 function runtime(includeZip=true){
- const modules=['draw','body','painted','model','catalog','moves','props','captain','portrait','costume','choreo','orbit'];
+ const modules=['draw','painted','model','catalog','moves'];
  const table=modules.map(name=>JSON.stringify(name)+':function(module,require){\n'+read('pet/'+name+'.cjs')+'\n}').join(',\n');
  const originals=require('./painted.cjs').assets();
  const jszip=fs.readFileSync(require.resolve('jszip/dist/jszip.min.js'),'utf8');
  const license=fs.readFileSync(path.resolve(path.dirname(require.resolve('jszip')),'../LICENSE.markdown'),'utf8').split('GPL version 3')[0];
  return (includeZip?'/* '+license.replaceAll('*/','* /')+' */\n'+jszip+'\n':'')+
  `const portraitURLs=${JSON.stringify(originals)};
+ const sheetURLs=${JSON.stringify(cels.assets())};
  const lib={${table}};
  const memo=new Map();
  function loadModule(key){
@@ -37,14 +39,14 @@ async function atlas(){
   .12,.16,.375,.165,.5,.36,.071,.095,.23,
   .49,.21,.455,.15,.43,.17,.24,.64,.39
  ];
- const vectors=moments.map((t,j)=>svg(pose(Math.floor(j/9),j%9,t),384));
+ const poses=moments.map((t,j)=>pose(Math.floor(j/9),j%9,t));
  const {paintedRaster,assets}=require('./painted.cjs');
- const key=createHash('sha256').update(vectors.join('\n')).update(assets().join('')).update(read('pet/painted.cjs')).digest('hex').slice(0,16);
+ const key=createHash('sha256').update(fingerprint()).update(JSON.stringify(poses)).update(assets().join('')).update(read('pet/painted.cjs')).digest('hex').slice(0,16);
  const file=path.join(root,'.cache/moe','thumbs-'+key+'.webp');
  if(fs.existsSync(file))return fs.readFileSync(file).toString('base64');
  const tiles=[];
  for(let j=0;j<moments.length+9;j++){
-   const image=j<moments.length?sharp(Buffer.from(vectors[j])).resize(192,208):await paintedRaster(j%9,.21);
+   const image=j<moments.length?await raster(poses[j]):await paintedRaster(j%9,.21);
    const input=await image.png().toBuffer();
    tiles.push({input,top:j%9*208,left:Math.floor(j/9)*192});
  }
@@ -55,7 +57,7 @@ async function atlas(){
  return data.toString('base64');
 }
 async function buildRoom(){
- await require('./painted.cjs').prepare();
+ await Promise.all([require('./painted.cjs').prepare(),cels.prepareBrowser()]);
  const args={css:read('ui/room/play.css'),custom:read('ui/room/custom.js'),script:[read('ui/room/canvas.js'),read('ui/room/play.js')].join('\n\n'),bundle:runtime(),thumbs:await atlas()};
  const html=shell(args);
  if((html.match(/<\/script>/gi)||[]).length!==1)throw Error('Unsafe embedded script boundary');

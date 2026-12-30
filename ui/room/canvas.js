@@ -1,5 +1,5 @@
-// Canvas playback compiles the rig's own tiny SVG vocabulary. Fixed curves
-// and gradients are reused. Source vectors remain available for snapshots.
+// Compile the small vocabulary used for light, hearts and motion effects.
+// The actor itself is drawn from one of four independent painted cels.
 function createSurface(doc,target){
  const c=target.getContext('2d',{alpha:true,willReadFrequently:target.classList.contains('screen')});
  if(!c||typeof Path2D==='undefined'||!c.roundRect)return null;
@@ -89,9 +89,16 @@ function createSurface(doc,target){
    c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);
    c.scale(W/1344,W/1344);c.translate(672,100);
    c.lineCap='round';c.lineJoin='round';
+   c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
    let depth=0,evenOddAt=-1;
    for(const tag of source.match(/<[^>]*>/g)){
      if(tag==='<portrait/>'){if(portrait)c.drawImage(portrait,0,0,132,176);continue}
+     if(tag.startsWith('<cel ')){
+       if(!portrait)throw Error('Missing action sheet');
+       const i=Number(tag.match(/index="([0-3])"/)[1]);
+       const w=portrait.naturalWidth/2,h=portrait.naturalHeight/2;
+       c.drawImage(portrait,(i%2)*w,(i>>1)*h,w,h,0,0,192,208);continue;
+     }
      if(tag==='</g>'){
        c.restore();if(depth===evenOddAt)evenOddAt=-1;
        depth--;continue;
@@ -109,36 +116,54 @@ function createSurface(doc,target){
  return render;
 }
 
+// This page also runs offline and in the isolated desktop window. Keep the
+// compressed URLs but avoid retaining 54 decoded full sheets on a tiny pet.
 const portraitLoads=new Map();
-function getPortrait(row){
- if(!portraitLoads.has(row)){
-   const img=new Image();
-   img.src=portraitURLs[row];
-   portraitLoads.set(row,img);
+function getPicture(key,url){
+ let picture=portraitLoads.get(key);
+ if(picture)portraitLoads.delete(key);
+ else{
+   picture=new Image();
+   picture.src=url;
  }
- return portraitLoads.get(row);
+ portraitLoads.set(key,picture);
+ if(portraitLoads.size>7)portraitLoads.delete(portraitLoads.keys().next().value);
+ return picture;
 }
+const getPortrait=row=>getPicture('art-'+row,portraitURLs[row]);
+const getSheet=id=>getPicture('move-'+id,sheetURLs[id]);
 function portraitRenderer(canvas,drawFrame){
- const {illustration}=loadModule('painted');
- let ticket=0,lastImage;
- const cancel=()=>{ticket++;lastImage=null};
- function draw(row,t){
-   if(!Number.isInteger(row)||!portraitURLs[row]||!Number.isFinite(t))return;
-   const picture=getPortrait(row);
+ const {illustration}=loadModule('painted'),{rig}=loadModule('model');
+ let waiting=null,latest=null;
+ function cancel(){waiting=null;latest=null}
+ function paint(picture,source,key){
+   latest={source,key};
    if(picture.complete&&picture.naturalWidth){
-      cancel();
-      drawFrame(illustration(row,t),picture);
-      return;
+     cancel();
+     drawFrame(source,picture);
+     canvas.dataset.figure=key;
+     return;
    }
-   if(lastImage===picture)return;
-   lastImage=picture;
-   const seq=++ticket;
+   if(waiting===picture)return;
+   waiting=picture;
    picture.addEventListener('load',()=>{
-     if(ticket!==seq)return;
-     lastImage=null;
-     drawFrame(illustration(row,t),picture);
+     // A different action may already have been requested. Only draw the
+     // latest time in the active action, even when motion is paused.
+     if(waiting!==picture||!latest)return;
+     const pending=latest;
+     cancel();
+     drawFrame(pending.source,picture);
+     canvas.dataset.figure=pending.key;
      canvas.dispatchEvent(new Event('qunxing:art-ready'));
    },{once:true});
  }
- return {draw,cancel};
+ function draw(row,t){
+   if(Number.isInteger(row)&&portraitURLs[row]&&Number.isFinite(t))
+     paint(getPortrait(row),illustration(row,t),'art-'+row);
+ }
+ function drawMove(v){
+   if(Number.isInteger(v.id)&&sheetURLs[v.id])
+     paint(getSheet(v.id),rig(v),'move-'+v.id+'-'+v.frame);
+ }
+ return {draw,drawMove,cancel};
 }

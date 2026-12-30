@@ -325,12 +325,12 @@ const versionOrder=packs.map((pack,j)=>({pack,j})).sort((a,b)=>{
   const order=p=>p.id==='qunxing-star'?0:p.id==='qunxing-hug'?1:2;
   return order(a.pack)-order(b.pack);
 });
-let petVersion=starIndex,painted=Boolean(petArt);
+let petVersion=starIndex,painted=false;
 const currentPack=()=>painted?petArt:packs[petVersion];
 const roomLink=()=>painted?'qunxing.html#art-'+trackIndex:'qunxing.html#action-'+(petVersion*9+trackIndex);
 function petChoices(){
   const edition=petArt?`<div class="seg pet-editions" role="group" aria-label="桌宠画法">
-    <button data-edition="native" aria-pressed="${!painted}">${i('PawPrint')}灵动 <small>${packs.length} 套 · ${packs.length*9} 动作</small></button>
+    <button data-edition="native" aria-pressed="${!painted}">${i('PawPrint')}精绘 <small>${packs.length} 套 · ${packs.length*9} 动作</small></button>
     <button data-edition="painted" aria-pressed="${painted}">${i('Palette')}原画 <small>${petArt.actions.length} 幅 · 星光特效</small></button>
   </div>`:'';
   if(painted)return edition+`<p class="pet-art-note">${esc(petArt.description)}</p>`;
@@ -436,7 +436,7 @@ function featuredPack(isArt){
   return `<div class="qx-companion-pack">
     <button class="qx-pack-preview" data-action="${action}" title="预览${pack.name}桌宠">
       <img src="media/${isArt?'hug':'captain'}.webp" alt="">
-      <span class="rows"><b>群星 · ${pack.name} ${i('Play')}</b><small>${isArt?'9 幅立绘 · 星光特效':'灵动 · 9 个任务状态'}</small></span>
+      <span class="rows"><b>群星 · ${pack.name} ${i('Play')}</b><small>${isArt?'9 幅立绘 · 星光特效':'精绘 · 9 个任务状态'}</small></span>
     </button>
     ${offline?btn('添加桌宠','PawPrint','data-action="'+action+'"'):download(pack.id+'.zip','下载'+pack.name)}
   </div>`;
@@ -444,7 +444,7 @@ function featuredPack(isArt){
 function downloadPanel(){
   show('download','获取主题','Download',`
     <div class="pack-banner">
-      <div><span class="caption">QUNXING</span><h3>群星</h3><p><span>${colors.length} 套配色 · ${art.length} 幅画</span><span>${packs.length} 套灵动${petArt?' · 1 套原画':''}</span></p></div>
+      <div><span class="caption">QUNXING</span><h3>群星</h3><p><span>${colors.length} 套配色 · ${art.length} 幅画</span><span>${packs.length} 套精绘${petArt?' · 1 套原画':''}</span></p></div>
       ${offline?btn('安装指南','BookOpen','data-open="guide"','primary'):download('Qunxing-Codex.zip','下载完整包','primary')}
     </div>
     <div class="qx-featured">${featuredPack(false)}${petArt?featuredPack(true):''}</div>

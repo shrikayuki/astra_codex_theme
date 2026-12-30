@@ -22,14 +22,14 @@ Codex 主题包  3.0
 
 二、让群星出现在桌面
 
-双击 qunxing.html，点「原画」查看 9 张精绘和星光特效，点「灵动」切换 6 套 54 个动作。可摸头、开小窗、保存贴纸，或混搭九个状态。
+双击 qunxing.html，点「精绘」查看 6 套 54 个动作，每个动作都有四个独立绘制的姿势。点「原画」查看最初的 9 张插画和星光特效。可摸头、开小窗、保存贴纸，或混搭九个状态。
 推荐先把 pet 内的 qunxing-art 文件夹放入下列目录。也可以把七个文件夹都装上，单独安装时保持文件夹名不变。已有同名桌宠请先备份。
 Windows    %USERPROFILE%\.codex\pets\
 macOS / Linux    ~/.codex/pets/
 自定义了 CODEX_HOME 时使用该目录下的 pets/。
 
 检查目录层级。例如，pets/qunxing-art/ 下直接放 pet.json 和 spritesheet.webp 这两个文件。
-打开 Codex 设置 → 桌宠（Pets），刷新列表，选择「群星 · 原画」或其他喜欢的版本。输入 /pet 显示或隐藏。
+打开 Codex 设置 → 桌宠（Pets），刷新列表，选择「群星 · 星航」或其他喜欢的版本。输入 /pet 显示或隐藏。
 各版本能同时安装，Codex 一次按任务状态播放一套的 9 个动作。切换时在桌宠列表中重新选择即可。
 部分旧版本、管理策略或终端环境可能不提供桌宠。系统开启「减少动态效果」时，桌宠可能只显示静帧。
 恢复时选择其他角色或隐藏。可自行移走本次添加的相应文件夹。
@@ -39,7 +39,7 @@ macOS / Linux    ~/.codex/pets/
 
 保留解压目录结构，双击 index.html。推荐使用新版 Edge、Chrome、Safari 或 Firefox。
 点右上角的色板切换配色，在「壁纸画廊」更换启动台背景。群星头像可打开角色档案。
-点「陪伴设置」切换原画或灵动。可守在输入框、自由散步或贴边探头，轻点脸和翅膀会有不同反应，长按摸摸头。
+点「陪伴设置」切换精绘或原画。可守在输入框、自由散步或贴边探头，轻点脸和翅膀会有不同反应，长按摸摸头。
 音效默认关闭。可暂停或隐藏桌宠。自选背景可保留本地副本，需要时可在壁纸画廊删除。
 快捷指令将文字添到输入框。Ctrl / ⌘ + K 打开指令库，书签或 Ctrl / ⌘ + S 保存当前草稿。
 点「选择项目」可填写本机项目绝对路径，留空也可以。启动台不会读取或上传项目文件。
@@ -64,7 +64,7 @@ CLI 的 /theme 负责代码和差异高亮。使用 /theme 重新选择原来的
 需要匹配终端底色时，可选用 terminal 下同名方案。
 • iTerm2 通过 Profiles → Colors → Color Presets → Import 选 .itermcolors。
 • Windows Terminal 先备份自己的 settings.json，将所选 JSON 对象追加到现有 schemes 数组中，再在配置文件的外观中选择对应的 Qunxing 配色。不要覆盖整个 settings.json。
-支持图形的终端可以用 /pets qunxing-art 唤出已安装的原画版，/pets off 隐藏。需要支持 Kitty 图形、Sixel 或 iTerm2 3.6 及以上的终端。部分终端复用器不支持桌宠。
+支持图形的终端可以用 /pets qunxing-star 唤出已安装的星航版，/pets off 隐藏。需要支持 Kitty 图形、Sixel 或 iTerm2 3.6 及以上的终端。部分终端复用器不支持桌宠。
 单独下载终端包时，themes、iTerm2 与 Windows-Terminal 直接位于终端包根目录。
 
 六、原画与参考

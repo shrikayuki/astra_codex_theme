@@ -21,7 +21,7 @@ function options(saved = {}) {
     edge: edges.includes(saved.edge) ? saved.edge : 'none',
     size: scales.includes(saved.size) ? saved.size : 100,
     top: saved.top !== false, sound: saved.sound === true, bubbles: saved.bubbles !== false,
-    snap: saved.snap !== false, pause: saved.pause === true, painted: saved.painted !== false
+    snap: saved.snap !== false, pause: saved.pause === true, painted: saved.painted === true
   };
 }
 

@@ -3,7 +3,7 @@
 const {contextBridge, ipcRenderer} = require('electron');
 contextBridge.exposeInMainWorld('qunxingDesktop', {
   // Supply only the startup style so the first frame has the saved look.
-  config: {painted: !process.argv.includes('--qunxing-art=0')},
+  config: {painted: process.argv.includes('--qunxing-art=1')},
   drag(stage) {
     if (['start', 'move', 'end'].includes(stage)) ipcRenderer.send('qx:drag', stage);
   },

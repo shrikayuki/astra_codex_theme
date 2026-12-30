@@ -192,7 +192,7 @@ function start() {
       {label:'群星 · GPT 龙娘',enabled:false},
       {label:'回到屏幕中央',click:center},
       {label:'桌宠画风',submenu:[
-        {label:'灵动 '+actionCount,type:'radio',checked:!cfg.painted,click:()=>chooseStyle(false)},
+        {label:'精绘 '+actionCount,type:'radio',checked:!cfg.painted,click:()=>chooseStyle(false)},
         {label:'原画 '+paintings.length,type:'radio',checked:cfg.painted,click:()=>chooseStyle(true)}
       ]},
       {label:'播放动作',submenu:actions},

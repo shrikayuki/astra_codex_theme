@@ -6,14 +6,14 @@ const {defs}=require('../pet/model.cjs');
 const {sprites,license}=require('../ui/art.cjs');
 const read=name=>fs.readFileSync(path.join(__dirname,'../ui',name),'utf8');
 // Both the offline launcher and the isolated desktop window draw the same
-// joints, highlights and props as the 192x208 native cells.
+// artwork, highlights and props as the 192x208 native cells.
 function engine(){
  return `;(()=>{
  'use strict';
  ${runtime(false)}
  ${read('room/canvas.js')}
  const library=loadModule('catalog').packs.flatMap(p=>p.actions);
- const {pose}=loadModule('moves'),{rig}=loadModule('model');
+ const {pose}=loadModule('moves');
  const defined=document.createElementNS('http://www.w3.org/2000/svg','svg');
  defined.id='qx-defs';defined.setAttribute('aria-hidden','true');defined.style.cssText='position:absolute;width:0;height:0;pointer-events:none';
  defined.innerHTML=${JSON.stringify(defs)};
@@ -26,8 +26,7 @@ function engine(){
    const painted=portraitRenderer(canvas,drawFrame);
    return {actions:library,painted:loadModule('painted').petArt.actions,drawArt:painted.draw,draw(n,t){
       if(!Number.isInteger(n)||n<0||n>=library.length||!Number.isFinite(t))return;
-      painted.cancel();
-      drawFrame(rig(pose(Math.floor(n/9),n%9,t)));
+      painted.drawMove(pose(Math.floor(n/9),n%9,t));
    }};
  };
 })();
@@ -56,6 +55,6 @@ ${read('buddy.css')}
 if(require.main===module){
  const out=path.resolve(__dirname,'../dist/site');
  fs.mkdirSync(out,{recursive:true});
- require('./painted.cjs').prepare().then(()=>fs.writeFileSync(path.join(out,'companion.html'),documentPage()));
+ Promise.all([require('./painted.cjs').prepare(),require('./cels.cjs').prepareBrowser()]).then(()=>fs.writeFileSync(path.join(out,'companion.html'),documentPage()));
 }
 module.exports={engine,documentPage};

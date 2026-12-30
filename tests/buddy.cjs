@@ -25,6 +25,7 @@ function fixture(){
 }
 async function run(){
   fs.mkdirSync(out,{recursive:true});
+  if(fromSource)await Promise.all([require('../tools/painted.cjs').prepare(),require('../tools/cels.cjs').prepareBrowser()]);
   const local=fromSource?fixture():{};
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||
     ['/usr/bin/chromium','/usr/bin/google-chrome'].find(p=>fs.existsSync(p)),headless:true});
@@ -110,7 +111,8 @@ async function run(){
     };
     await page.goto(base+'index.html');await stable();
     assert.equal(await mode(),'perch');
-    assert.equal(await style(),'true');assert.equal(await row(),'0');
+    assert.equal(await style(),'false');assert.equal(await row(),null);
+    await page.waitForSelector('#qx-canvas[data-figure^="move-36-"]');
     const sizes=[[320,568],[360,720],[390,844],[500,800],[680,790],[681,760],[768,980],[881,750],[1010,690],[1280,720],[1366,768],[1440,900],[1920,1080]];
     for(const [w,h] of sizes){
       await size(w,h);await layout();
@@ -126,6 +128,8 @@ async function run(){
     await size(1440,900);
     await click('#buddy-tool');
     assert(await page.isVisible('#buddy-dialog'));
+    assert.equal(await page.locator('#qx-action option').count(),54);
+    await click('[data-qx-art=true]');
     assert.equal(await page.locator('#qx-action option').count(),9);
     await click('[data-qx-art=false]');
     assert.equal(await page.locator('#qx-action option').count(),54);
@@ -183,7 +187,7 @@ async function run(){
     await page.reload();await click('#buddy-tool');
     assert.equal(await style(),'false');assert.equal(await row(),null);
     await click('#qx-reset');
-    assert.equal(await style(),'true');assert.equal(await row(),'0');
+    assert.equal(await style(),'false');assert.equal(await row(),null);
     await click('[data-qx-mode=edge]');await click('#qx-close');
     assert.equal(await mode(),'edge');assert.equal(await state(),'49');
     await page.waitForTimeout(430);
@@ -262,7 +266,7 @@ async function run(){
     await size(200,250);
     await page.goto(base+'companion.html');await stable();
     const event=async(type,value)=>page.evaluate(x=>window.fire(x),{type,value});
-    assert.equal(await style(),'true');assert.equal(await row(),'0');
+    assert.equal(await style(),'false');assert.equal(await row(),null);
     await event('art',false);assert.equal(await style(),'false');
     for(const [s,index] of Object.entries({idle:36,thinking:42,tool:43,waiting:42,done:40,interrupt:41,rest:50})){
       await event('state',s);assert.equal(await state(),String(index));

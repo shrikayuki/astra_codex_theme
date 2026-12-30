@@ -59,7 +59,7 @@ async function run(){
     assert(await page.locator('#local-scene').isHidden());
     assert(await page.locator('#wall').isVisible());
     await open('pet');
-    assert.equal(await page.getAttribute('[data-edition=painted]','aria-pressed'),'true');
+    assert.equal(await page.getAttribute('[data-edition=native]','aria-pressed'),'true');
     await click('[data-edition=native]');
     assert.equal(await page.locator('[data-pet-set]').count(),6);
     assert.equal(await page.locator('[data-pet-set]').first().textContent(),'星航');

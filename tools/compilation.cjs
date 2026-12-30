@@ -1,5 +1,5 @@
 'use strict';
-// npm run demo • 9 original illustrations, then 54 gestures grouped by state.
+// npm run demo • 54 animated gestures by state, then the nine original portraits.
 const fs=require('node:fs');
 const path=require('node:path');
 const {spawn,execFile}=require('node:child_process');

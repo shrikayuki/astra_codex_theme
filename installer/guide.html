@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' file:; base-uri 'none'; form-action 'none'">
+<title>群星 · 切换配色</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.65 "Microsoft YaHei UI","PingFang SC",sans-serif;color:#f4efff;background:radial-gradient(ellipse at 88% -15%,#493876 0,transparent 56%),linear-gradient(135deg,#191831,#090e20 80%);min-height:100vh}
+main{width:min(824px,92vw);margin:auto;padding:clamp(24px,6vh,72px) 0 52px}
+header{display:flex;align-items:center;justify-content:space-between;gap:18px}
+small{font-size:13px;letter-spacing:.14em;color:#c9b9ff}
+h1{font-size:clamp(27px,5vw,40px);line-height:1.3;letter-spacing:.03em;margin:10px 0}
+p{margin:9px 0;color:#d0d3ed}
+.pet{flex:0 0 160px;height:174px;background:url("pets/qunxing-star/spritesheet.webp") 0 0/1280px 1566px no-repeat}
+#themes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
+button,a{color:inherit;font:inherit;cursor:pointer;transition:border-color .15s}
+button{background:var(--surface);color:var(--ink);padding:20px 22px;border:1px solid #ffffff36;border-radius:20px;text-align:left}
+button:is(:hover,[aria-pressed=true]){border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #8ae8ff;outline-offset:4px}
+button span{display:flex;justify-content:space-between;gap:8px;align-items:center}
+b{font-size:21px}
+em{font-style:normal;color:var(--accent);font-size:14px}
+.palette{margin-top:24px;border-radius:40px;height:10px;background:linear-gradient(90deg,var(--accent) 25%,var(--secondary) 25% 50%,var(--highlight) 50% 75%,var(--ink) 75%)}
+footer{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:22px 0 14px}
+a{white-space:nowrap;background:#cebaff;color:#21163a;text-decoration:none;border-radius:24px;padding:9px 19px;font-weight:bold}
+a:hover{background:#eee5ff}
+details{margin-top:24px;color:#c5c7df;font-size:14px}
+summary{cursor:pointer}
+textarea{width:100%;height:116px;resize:vertical;background:#0e1228;color:#ebf0ff;border:1px solid #8470b7;border-radius:10px;padding:12px}
+@media(max-width:610px){header{gap:2px}.pet{flex-basis:88px;height:96px;background-size:704px 864px}#themes{grid-template-columns:1fr}footer{align-items:flex-start;flex-direction:column}button{padding:16px 18px}.palette{margin-top:10px}}
+</style>
+</head>
+<body>
+<main>
+<header><div>
+<small>✦　群星　/　CODEX</small>
+<h1>给 Codex 换个颜色</h1>
+<p>点击配色复制主题码，再到 Codex 的「设置 → 外观」导入。想保留原配色，请先导出。</p>
+</div><div class="pet" role="img" aria-label="群星 · 星航"></div></header>
+<section id="themes" aria-label="选择主题"></section>
+<footer><p id="state" role="status">深色主题推荐星夜紫，浅色主题推荐月光白。</p><a href="codex://settings">打开 Codex 设置</a></footer>
+<details><summary>查看主题码或手动复制</summary>
+<textarea readonly spellcheck="false" aria-label="当前主题码"></textarea>
+<p>点击上方文本，按 Ctrl+A 和 Ctrl+C，再到外观设置中按 Ctrl+V 导入。</p></details>
+<p>桌宠请到「设置 → 桌宠」中刷新，选择「群星 · 星航」，输入 /pet 即可切换显示。</p>
+</main>
+<script>
+'use strict';
+const colors=__THEMES__;
+const field=document.querySelector('textarea'),statusLine=document.getElementById('state');
+field.value=colors[0].code;
+field.onclick=()=>field.select();
+for(const color of colors){
+ const button=document.createElement('button');
+ const slot=color.variant==='light'?'浅色主题':'深色主题';
+ button.setAttribute('aria-pressed','false');
+ for(const key of ['surface','ink','accent','secondary','highlight'])button.style.setProperty('--'+key,color[key]);
+ button.innerHTML='<span><b>'+color.name+'</b><em>'+slot+' · 复制</em></span><div class="palette"></div>';
+ button.onclick=async()=>{
+   for(const item of document.querySelectorAll('button'))item.setAttribute('aria-pressed',String(item===button));
+   field.value=color.code;
+   try{
+     await navigator.clipboard.writeText(color.code);
+     statusLine.textContent='已复制「'+color.name+'」。在「'+slot+'」选导入，按 Ctrl+V。';
+   }catch{
+     document.querySelector('details').open=true;field.focus();field.select();
+     statusLine.textContent='请按 Ctrl+C 复制，再到「'+slot+'」中导入。';
+   }
+ };
+ document.getElementById('themes').append(button);
+}
+</script>
+</body>
+</html>

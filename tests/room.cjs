@@ -4,7 +4,7 @@ const JSZip=require('jszip'),sharp=require('sharp');
 const {chromium}=require('playwright');
 const {serve}=require('../tools/serve.cjs');
 const {packs,tracks}=require('../pet/catalog.cjs');
-const {pose}=require('../pet/moves.cjs');
+const {pose,cell}=require('../pet/moves.cjs');
 const {rig}=require('../pet/model.cjs');
 const root=path.resolve(__dirname,'..'),dist=path.join(root,'dist/site');
 const out=path.join(root,'test-results/room');
@@ -14,7 +14,10 @@ function sequence(){
  const hashSet=new Set();
  for(let k=0;k<packs.length;k++)for(let r=0;r<9;r++){
   assert.equal(rig(pose(k,r,0)),rig(pose(k,r,1)));
+  const count=tracks[r].length-1;
+  assert.equal(new Set(Array.from({length:count},(_,i)=>cell(k,r,i).frame)).size,4,'missing native key drawing');
   for(const n of [4,5,6,8,24]){
+   if(n!==24)assert.equal(new Set(Array.from({length:n},(_,i)=>pose(k,r,i/n,n).frame)).size,4,'missing remix key drawing');
    const samples=new Set();
    for(let i=0;i<n;i++){
     const src=rig(pose(k,r,i/n));
@@ -99,7 +102,10 @@ async function run(){
     return bytes;
   };
   await goto(url);
-  assert.equal(await act(),'星瞳托腮');
+  assert.equal(await act(),'星尾轻摇');
+  await page.waitForSelector('canvas[data-figure^="move-36-"]');
+  await click('#painted');assert.equal(await act(),'星瞳托腮');
+  await page.waitForSelector('canvas[data-figure="art-0"]');
   await page.waitForFunction(()=>{const c=document.querySelector('#pat canvas');return c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data[3]>40});
   await snap('Qunxing-portraits');
   await click('#animated');assert.equal(await act(),'星尾轻摇');
@@ -109,13 +115,23 @@ async function run(){
   assert(all.equals(fs.readFileSync(path.join(dist,'Qunxing-Moe.zip'))));
   await click('#light');await click('[data-flavour="2"]');await snap('Qunxing-night');
   await click('#light');await click('[data-flavour="0"]');
-  const seen=await page.evaluate(()=>{
+  const seen=await page.evaluate(async()=>{
     const titles=[];
     for(let i=0;i<6;i++){
       document.querySelector('[data-flavour="'+i+'"]').click();
       for(const b of document.querySelectorAll('[data-pose]')){
         b.click();
         const c=document.querySelector('#pat canvas');
+        // Wait for the just-selected image. Rechecking the previous pixels
+        // would let a missing WebP pass whenever decoding is asynchronous.
+        const prefix='move-'+titles.length+'-';
+        if(!c.dataset.figure?.startsWith(prefix)){
+          await new Promise((resolve,reject)=>{
+            const timer=setTimeout(()=>reject(Error('Missing '+prefix)),4000);
+            c.addEventListener('qunxing:art-ready',()=>{clearTimeout(timer);resolve()},{once:true});
+          });
+        }
+        if(!c.dataset.figure?.startsWith(prefix))throw Error('Stale cel '+prefix);
         const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
         let fill=0;for(let j=3;j<data.length;j+=4)if(data[j]>8)fill++;
         if(fill<c.width*c.height*.27)throw Error('empty '+b.innerText);

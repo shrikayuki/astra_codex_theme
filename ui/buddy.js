@@ -11,7 +11,7 @@
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   const choose=list=>list[Math.floor(Math.random()*list.length)];
   const icon=name=>window.qunxingIcons?.(name)||'';
-  const defaults={mode:'perch',side:'right',x:.75,y:.62,size:100,bubbles:true,sound:false,hidden:false,paused:false,painted:true};
+  const defaults={mode:'perch',side:'right',x:.75,y:.62,size:100,bubbles:true,sound:false,hidden:false,paused:false,painted:false};
   const config={...defaults};
   if(!desktop)try{
     const data=JSON.parse(localStorage.getItem('qunxing:buddy:v1'));
@@ -48,7 +48,6 @@
   ];
   const representatives=[36,9,38,39,47,41,50,43,44];
   const hasArt=typeof pet.drawArt==='function'&&Array.isArray(pet.painted)&&pet.painted.length===9;
-  defaults.painted=hasArt;
   config.painted=hasArt&&(typeof native?.config?.painted==='boolean'?native.config.painted:config.painted);
   const choice=n=>config.painted?(rows[n]??0):n;
   const entry=n=>config.painted?pet.painted[choice(n)]:actions[n];
@@ -527,7 +526,7 @@
     const modeButton=(name,glyph,title)=>`<button type="button" data-qx-mode="${name}">${icon(glyph)}${title}</button>`;
     const toggle=(key,glyph)=>`<button type="button" data-qx-toggle="${key}">${icon(glyph)}<span></span></button>`;
     const styles=hasArt?`<div class="qx-looks" role="group" aria-label="桌宠画风">
-      <button type="button" data-qx-art="false" title="灵动 · ${actions.length} 个动作">灵动<small>${actions.length}</small></button>
+      <button type="button" data-qx-art="false" title="精绘 · ${actions.length} 个动作">精绘<small>${actions.length}</small></button>
       <button type="button" data-qx-art="true" title="原画 · ${pet.painted.length} 幅插画">原画<small>${pet.painted.length}</small></button>
     </div>`:'';
     dialog.innerHTML=`

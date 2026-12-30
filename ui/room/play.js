@@ -8,7 +8,7 @@ function room(win,mini,initial){
  let current=valid(initial)?initial:36,paused=reduced.matches,auto=false,exact=false;
  let ms=0,session=0,stamp=0,frame=-1,request=0,toastTimer=0,patTime=-1;
  let currentPose,currentId,miniWindow=null,closed=false,dialogOpen=false;
- const step=1000/24; // Pocket preview runs at 24 poses per second.
+ const step=1000/24; // Animate lighting and travel at 24 fps between key poses.
  let scene=null,portraits=null,previousPack=current<artOffset?asPack(current):4;
  const character=$('#pat');
  const existing=character.querySelector('canvas');
@@ -100,14 +100,12 @@ function room(win,mini,initial){
      tools.sprite.innerHTML=illustration(r,u,'<image href="'+portraitURLs[r]+'" width="132" height="176"/>');
      return;
    }
-   portraits?.cancel();
-   currentPose=pose(k,r,u);
-   const source=rig(currentPose);
+   currentPose=pose(k,r,u,exact&&patTime<0?tracks[r].length-1:0);
    if(scene){
-     try{scene(source);return}
+     try{portraits.drawMove(currentPose);return}
      catch(err){console.warn(err);scene=null;canvas.hidden=true;defaultSvg.style.display=''}
    }
-   tools.sprite.innerHTML=source;
+   tools.sprite.innerHTML=rig(currentPose,sheetURLs[id]);
  }
  function needsFrame(){
    return !closed&&!doc.hidden&&!dialogOpen&&(!paused||patTime>=0);
@@ -286,5 +284,5 @@ function room(win,mini,initial){
  sun();updateHeader();restart();
 }
 const start=location.hash.match(/^#(action|art|pocket)-(\d{1,2})$/);
-const actionId=start?Number(start[2])+(start[1]==='art'?artOffset:0):artOffset;
+const actionId=start?Number(start[2])+(start[1]==='art'?artOffset:0):36;
 room(window,start?.[1]==='pocket',actionId);

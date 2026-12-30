@@ -18,15 +18,15 @@ const out=file=>path.join(__dirname,'../dist',file);
 const painted=row=>({row,painted:true,action:petArt.actions[row]});
 const animated=(pack,row)=>({row,pack,action:packs[pack].actions[row]});
 const pages=[
-  ...[[3,0,4],[2,1,6],[7,5,8]].map((rows,page)=>({
-    painted:true,page,frames:[54,48,52][page],items:rows.map(painted)
-  })),
   ...[0,1,2,3,5,6,7,8,4].map((row,page)=>({
     page,row,frames:[66,52,50,52,46,52,42,48,46][page],
     items:order.map(pack=>animated(pack,row))
+  })),
+  ...[[3,0,4],[2,1,6],[7,5,8]].map((rows,page)=>({
+    painted:true,page,frames:[54,48,52][page],items:rows.map(painted)
   }))
 ];
-const card={compact:true,frames:44,items:[painted(3),animated(0,0),painted(7)]};
+const card={compact:true,frames:44,items:[animated(4,3),animated(0,0),animated(4,7)]};
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const ink='#f7f4ff',dim='#b1bcdd';
 function text(x,y,size,value,color=ink,{anchor='middle',weight=500,serif=false,spacing=0}={}){
@@ -45,11 +45,11 @@ const defs=`<defs>
 function header(scene){
   if(scene.compact)return logo(15,10,36)+text(59,39,28,'群星',ink,{anchor:'start',serif:true,weight:700,spacing:3})
     +'<path d="M139 17v23" stroke="#767696"/>'+text(155,36,18,'Codex 龙娘桌宠',dim,{anchor:'start'})
-    +star(602,28,6,'#f5c6ff')+text(636,35,16,'原画  ×  灵动','#ded5ff',{anchor:'start',spacing:1});
+    +star(602,28,6,'#f5c6ff')+text(636,35,16,'精绘  54 动作','#ded5ff',{anchor:'start',spacing:1});
   const total=scene.painted?3:9;
   const number=String(scene.page+1).padStart(2,'0');
   const tint=scene.painted?'#f2c1ee':'#c8bcff';
-  const title=scene.painted?'原画':'灵动';
+  const title=scene.painted?'典藏':'精绘';
   const label=scene.painted?'星光特效':tracks[scene.row][0];
   return logo(35,23,63)+text(115,72,46,'群星',ink,{anchor:'start',serif:true,weight:700,spacing:6})
     +'<path d="M245 36v38" stroke="#8886b8" stroke-opacity=".55" stroke-width="2"/>'

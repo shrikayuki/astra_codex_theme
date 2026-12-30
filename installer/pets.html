@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>群星桌宠 · Codex for Windows</title>
+<style>
+:root{color-scheme:dark;--ink:#f6f3ff;--muted:#bec2e2;--line:#cec6ff26}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#0b0e21 radial-gradient(ellipse 82% 520px at 54% 0,#291f54,transparent) no-repeat;font:15px/1.5 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif}
+main{width:min(1120px,92%);margin:auto;padding:clamp(16px,3.5vw,40px) 0 48px}
+h1,h2,p{margin:0}
+a,button,summary{font:inherit;cursor:pointer;color:inherit}
+button{border:0;padding:0;background:none;text-align:inherit}
+a{text-decoration:none}
+button,a{transition:background-color .16s,color .16s,box-shadow .16s}
+:focus-visible{outline:3px solid #aeebff;outline-offset:3px}
+svg{flex:none;width:1.15em;height:1.15em;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+[hidden]{display:none!important}
+.symbols{position:absolute;width:0;height:0}
+.hero{isolation:isolate;position:relative;overflow:hidden;padding:30px 4%;border-radius:28px;border:1px solid var(--line);background:linear-gradient(94deg,#171839f2,transparent 90%),url("__SKY__") 50% 47%/cover #0d102c}
+.hero::after{content:"";position:absolute;inset:0;z-index:-3;background:radial-gradient(ellipse 34% 120% at 74% 80%,#997af043,transparent)}
+.hero img{position:absolute;z-index:-1;width:clamp(246px,28%,315px);top:5%;right:12%;filter:drop-shadow(0 5px 21px #af79ff41);pointer-events:none}
+.orbit{position:absolute;right:2%;top:-30%;width:48%;height:172%;z-index:-2;stroke-width:1;stroke:#d4c7ff59;pointer-events:none}
+.brand{display:flex;gap:10px;align-items:center;font-size:12px;font-weight:600;letter-spacing:.16em;color:#d7caff}
+.brand svg{width:20px;height:20px;color:#efceff}
+h1{margin:7px 0 5px;font-size:clamp(35px,4.2vw,51px);letter-spacing:.05em;line-height:1.28}
+.hero p{color:#dfdef8}
+.theme,.bar,.caption,.move,.buttons,.playback,.theme button,.theme a,.buttons a{display:flex;align-items:center}
+.theme{gap:18px;margin-top:20px;font-size:14px}
+.theme button,.theme a{gap:7px;border-radius:11px}
+.theme button{background:#d4c0ff1a;box-shadow:0 0 0 1px #d0bfff52 inset;color:#ebdeff;padding:10px 14px}
+.theme button:hover{background:#c5abff36}
+.theme a{color:#cfcef3;padding:9px 0}
+.theme a:hover,.playback:hover,summary:hover{color:white}
+.theme i{width:14px;height:14px;border-radius:50%;background:linear-gradient(140deg,#b59aff 38%,#e0c4ff 40% 68%,#94deff 70%)}
+.hero .feedback{font-size:13px;color:#e9d5ff;margin-top:12px;max-width:55%}
+textarea{margin-top:8px;display:block;width:min(53%,500px);height:84px;padding:10px;color:white;border:1px solid #9589cc;border-radius:12px;background:#0c1128;resize:vertical}
+.bar,.caption{justify-content:space-between}
+.bar{gap:16px;margin:24px 2px 14px}
+.bar h2{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:600;letter-spacing:.03em}
+.bar h2 span{font-size:13px;font-weight:400;color:var(--muted)}
+.playback{border-radius:8px;color:var(--muted);font-size:14px;gap:7px;padding:6px 2px 6px 8px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+article{background:linear-gradient(166deg,rgba(var(--tint),.11),transparent 66%) #13162f;border:1px solid rgba(var(--tint),.2);border-radius:22px;padding:0 15px 15px;transition:border-color .16s}
+article:is(:hover,:focus-within){border-color:rgba(var(--tint),.58)}
+.preview{display:block;width:100%;border-radius:16px}
+.stage{position:relative;display:grid;place-items:center;margin:0 -10px;background:radial-gradient(ellipse 55% 60% at 50% 53%,rgba(var(--tint),.2),transparent);padding-top:5px}
+.stage::after,.stage::before{position:absolute;content:"";width:11px;height:14px;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);background:rgba(var(--tint),.64);pointer-events:none}
+.stage::after{top:24%;right:12%}
+.stage::before{top:60%;left:10%;width:6px;height:9px}
+.film{display:block;position:relative;overflow:hidden;width:min(78%,170px);aspect-ratio:12/13}
+.film img{position:absolute;top:0;left:0;height:100%;pointer-events:none;user-select:none}
+.caption{gap:5px;line-height:1.35;padding:2px 2px 0}
+.caption strong{font-size:19px;font-weight:600;letter-spacing:.04em}
+.move{font-size:13px;gap:6px;color:rgb(var(--tint))}
+.preview:hover .move{color:#fff}
+.buttons{gap:9px;margin-top:14px}
+.buttons a{justify-content:center;gap:6px;border-radius:11px;height:40px;font-size:14px;white-space:nowrap}
+.install{background:#cebaff;color:#251d44;flex:1;font-weight:600}
+.install:hover{background:#e2d3ff;box-shadow:0 2px 17px #cfbbff29}
+.buttons .download{box-shadow:0 0 0 1px #c4c2ff3d inset;color:#c9ceeb;padding:0 11px;font-size:13px}
+.download:hover{color:white;background:#c6c9ff16}
+details,footer{font-size:14px;color:var(--muted);line-height:1.8}
+details{margin:24px 0 12px;padding:15px 4px;border-block:1px solid var(--line)}
+summary{color:#dedaf8}
+details p{margin-top:8px}
+code{font:inherit;color:#eee4ff;overflow-wrap:anywhere}
+footer{padding:0 4px}
+@media(max-width:1020px){
+ main{width:94%}.grid{gap:12px}article{padding:0 10px 11px}.buttons{gap:6px}.buttons .download{padding:0 9px}.hero img{right:7%}.orbit{right:-1%}
+}
+@media(max-width:870px){
+ main{max-width:736px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}article{padding:0 15px 14px}
+ .hero{padding:24px}.hero img{right:1%;width:min(37%,229px)}.hero p{max-width:61%}.hero p span{display:block}.theme{margin-top:15px;gap:14px}
+}
+@media(max-width:620px){
+ main{width:93%}.hero{padding:19px 16px 16px;border-radius:21px;background-position:62% 50%}
+ .hero img{width:clamp(108px,32%,164px);top:7px;right:3%}.orbit{right:-6%;top:-42%}
+ .brand{font-size:10px;gap:6px;letter-spacing:.09em}.brand svg{width:15px;height:15px}
+ h1{font-size:31px;margin:12px 0 6px}.hero p{font-size:13px;max-width:64%;line-height:1.7}.hero .feedback{max-width:100%;background:#111535ed;border-radius:7px;padding:6px 9px}
+ .theme{font-size:12px;gap:7px;margin-top:16px;justify-content:flex-start;flex-wrap:wrap}
+ .theme button,.theme a{background:#282448f5;padding:10px 8px;gap:5px}.theme i{width:12px;height:12px}
+ textarea{width:100%}.bar{margin:15px 2px 9px;gap:5px}.bar h2{font-size:16px;gap:7px}.bar h2 span,.playback{font-size:12px}
+ .grid{gap:10px}article{border-radius:17px;padding:0 9px 10px}.stage{margin:0 -6px}.film{width:min(91%,170px)}
+ .caption{padding:2px 0 0}.caption strong{font-size:16px}.move{gap:3px;font-size:12px}.move svg{width:13px}
+ .buttons{margin-top:11px;gap:6px}.buttons a{height:38px;font-size:13px;gap:2px;border-radius:10px}.buttons .download{width:36px;font-size:15px}.download span{display:none}
+ details,footer{font-size:13px}details{margin-top:16px}
+}
+@media(max-width:375px){
+ .install svg,.move svg{display:none}.hero img{width:34%;top:12px}.hero p{max-width:65%}.theme{gap:4px}.theme a{padding-inline:4px}
+ .bar h2 span{display:none}
+}
+@media(max-width:314px){.grid{grid-template-columns:1fr}.hero img{top:13%}.brand{font-size:9px}h1{font-size:24px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true"><defs>
+  <symbol viewBox="0 0 24 24" id="stars"><path d="M10 3c0 6-3 9-9 9 6 0 9 3 9 9 0-6 3-9 9-9-6 0-9-3-9-9Z" fill="currentColor"/><path d="M19 2v6m-3-3h6m-2 12v4m-2-2h4"/></symbol>
+  <symbol viewBox="0 0 24 24" id="swap"><path d="M21 10a9 9 0 0 0-15-5L3 8m0-5v5h5m-5 6a9 9 0 0 0 15 5l3-3m0 5v-5h-5"/></symbol>
+  <symbol viewBox="0 0 24 24" id="download"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4c0 1 .8 2 2 2h14c1.2 0 2-1 2-2v-4"/></symbol>
+  <symbol viewBox="0 0 24 24" id="launch"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol viewBox="0 0 24 24" id="copy"><rect x="7" y="7" width="14" height="14" rx="3"/><path d="M16 4c0-1-1-2-2-2H5C3 2 2 3 2 5v9c0 1 1 2 2 2"/></symbol>
+  <symbol viewBox="0 0 24 24" id="pause"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+  <symbol viewBox="0 0 24 24" id="play"><path d="m6 4 13 8-13 8z" fill="currentColor"/></symbol>
+</defs></svg>
+<main>
+  <header class="hero">
+    <svg class="orbit" viewBox="0 0 530 400" aria-hidden="true"><g transform="rotate(-20 265 200)">
+      <ellipse cx="265" cy="200" rx="233" ry="101"/><ellipse cx="265" cy="200" rx="253" ry="113" stroke-dasharray="1 6"/>
+      <circle cx="33" cy="191" r="3" fill="#ffe0af"/><circle cx="481" cy="238" r="4" fill="#d6c9ff"/>
+      <circle cx="135" cy="116" r="2" fill="#e5dfff"/></g></svg>
+    <img src="__CAPTAIN__" alt="群星挥手，手里拿着一张星星卡">
+    <div class="brand"><svg aria-hidden="true"><use href="#stars"/></svg>CODEX · WINDOWS</div>
+    <h1>群星桌宠</h1>
+    <p><span>选一只小龙陪你写代码。</span><span>点击安装，在 Codex 里确认。</span></p>
+    <div class="theme">
+      <button type="button" id="copy-theme"><i></i>复制星夜紫主题码<svg aria-hidden="true"><use href="#copy"/></svg></button>
+      <a href="codex://settings">打开 Codex 设置<svg aria-hidden="true"><use href="#launch"/></svg></a>
+    </div>
+    <p class="feedback" role="status" hidden></p>
+    <textarea aria-label="星夜紫 Windows 主题码" spellcheck="false" readonly hidden>__THEME__</textarea>
+  </header>
+  <section aria-labelledby="choose">
+    <div class="bar">
+      <h2 id="choose">八款桌宠<span>点一下小龙换动作</span></h2>
+      <button type="button" class="playback"><svg aria-hidden="true"><use href="#pause"/></svg><span>暂停动画</span></button>
+    </div>
+    <div class="grid">
+__CARDS__
+    </div>
+  </section>
+  <details>
+    <summary>安装没反应？用 ZIP 手动安装</summary>
+    <p>点击安装按钮旁的下载图标，解压 ZIP。把含有 <code>pet.json</code> 和 <code>spritesheet.webp</code> 的整个 <code>qunxing-…</code> 文件夹复制到 <code>%USERPROFILE%\.codex\pets\</code>。如果设置了 <code>CODEX_HOME</code>，请放到该目录的 <code>pets</code> 文件夹。遇到同名目录请先备份。</p>
+    <p>到 Codex 的「设置 → 桌宠」刷新并选中她。仍未显示时可重启 Codex，用 <code>/pet</code> 切换显示。</p>
+  </details>
+  <footer>预览可离线使用。安装和下载需要访问 GitHub，直接安装还需要 Codex 支持桌宠安装链接。</footer>
+</main>
+<script>
+'use strict';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const playback=document.querySelector('.playback');
+const previews=new Map();
+let paused=reduced.matches;
+function animate(item){
+  clearTimeout(item.timer);
+  if(paused||!item.visible||document.hidden)return;
+  item.timer=setTimeout(()=>{
+    item.frame=(item.frame+1)%item.times.length;
+    item.active.style.left=(-100*item.frame)+'%';
+    animate(item);
+  },item.times[item.frame]);
+}
+function select(item,index){
+  item.active=item.frames[index];
+  item.frames.forEach(frame=>frame.hidden=frame!==item.active);
+  item.active.style.left='0%';
+  item.frame=0;
+  item.times=item.active.dataset.times.split(',').map(Number);
+  item.caption.textContent=item.active.dataset.label;
+  animate(item);
+}
+const observer=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+    const item=previews.get(entry.target);
+    item.visible=entry.isIntersecting;
+    animate(item);
+  }
+});
+for(const button of document.querySelectorAll('.preview')){
+  const item={frames:Array.from(button.querySelectorAll('.film img')),caption:button.querySelector('.move span')};
+  previews.set(button,item);
+  select(item,0);
+  button.onclick=()=>select(item,(item.frames.indexOf(item.active)+1)%item.frames.length);
+  observer.observe(button);
+}
+function update(){
+  playback.querySelector('use').setAttribute('href',paused?'#play':'#pause');
+  playback.querySelector('span').textContent=paused?'播放动画':'暂停动画';
+  previews.forEach(animate);
+}
+playback.onclick=()=>{paused=!paused;update()};
+reduced.onchange=e=>{paused=e.matches;update()};
+document.addEventListener('visibilitychange',update);
+update();
+const code=document.querySelector('textarea');
+code.onclick=()=>code.select();
+document.querySelector('#copy-theme').onclick=async()=>{
+  const feedback=document.querySelector('.feedback');
+  feedback.hidden=false;
+  try{
+    await navigator.clipboard.writeText(code.value);
+    code.hidden=true;
+    feedback.textContent='已复制。先保留原配色，再到「设置 → 外观 → 深色主题 → 导入」按 Ctrl+V。';
+  }catch{
+    code.hidden=false;
+    code.focus();
+    code.select();
+    feedback.textContent='按 Ctrl+C 复制选中的主题码，再到「设置 → 外观 → 深色主题 → 导入」粘贴。';
+  }
+};
+</script>
+</body>
+</html>

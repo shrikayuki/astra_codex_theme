@@ -50,7 +50,8 @@ function geometryTests() {
   assert.equal(snap(left,{...box,x:-1915}),'left');
   assert.equal(snap(left,{...box,x:-215}),'right');
   assert.deepEqual(options({x:NaN,y:'0',edge:'junk',size:-1,pause:1,painted:'true'}),options());
-  assert.equal(options().painted,true);
+  assert.equal(options().painted,false);
+  assert.equal(options({painted:true}).painted,true);
   assert.equal(options({painted:false}).painted,false);
   console.log('Desktop bounds, edge snapping, size changes and transparent hit coordinates OK');
 }
@@ -318,7 +319,7 @@ async function hostTest(mock = false) {
           assert.equal(prefs.nodeIntegration,false);
           assert.equal(web.isDevToolsOpened(),false);
           assert.deepEqual((await execute('Object.keys(window.qunxingDesktop||{}).sort()')),['config','drag','hit','menu','onEvent','quit']);
-          assert.deepEqual((await execute('window.qunxingDesktop.config')),{painted:true});
+          assert.deepEqual((await execute('window.qunxingDesktop.config')),{painted:false});
           assert.equal(await execute('typeof require'),'undefined');
           assert.equal(await execute('typeof process'),'undefined');
           async function expect(src,want){
@@ -337,13 +338,18 @@ async function hostTest(mock = false) {
           const choose=name=>actions.find(item=>item.label===name);
           const style=fixture?'document.body.dataset.art':"document.querySelector('#qx-buddy')?.dataset.art";
           const row=fixture?'document.body.dataset.painting':"document.querySelector('#qx-buddy')?.dataset.row";
-          await expect(style,'true');
+          await expect(style,'false');
           await openMenu();
           const labels = choose('桌宠画风').submenu.map(item=>item.label);
-          assert.deepEqual(labels,['灵动 54','原画 9']);
+          assert.deepEqual(labels,['精绘 54','原画 9']);
+          assert(choose('桌宠画风').submenu[0].checked);
+          if(!fixture)await expect("document.querySelector('#qx-canvas').dataset.figure?.startsWith('move-36-')",true);
+          choose('桌宠画风').submenu[1].click();await expect(style,'true');
+          await openMenu();
           assert(choose('桌宠画风').submenu[1].checked);
           if(!fixture){
             await expect(row,'0');
+            await expect("document.querySelector('#qx-canvas').dataset.figure",'art-0');
             await expect("document.querySelector('#qx-canvas').toDataURL('image/png').length > 16000",true);
             const art=await execute("document.querySelector('#qx-canvas').toDataURL('image/png')");
             fs.writeFileSync(__dirname+'/native-painted.png',Buffer.from(art.split(',')[1],'base64'));
@@ -389,6 +395,11 @@ async function hostTest(mock = false) {
             for(const [index,item] of moves.entries()) {
               item.click();
               await expect(current,String(index));
+              await expect("document.querySelector('#qx-canvas').dataset.figure?.startsWith('move-"+index+"-')",true);
+              if([39,43,47].includes(index)){
+                const url=await execute("document.querySelector('#qx-canvas').toDataURL('image/png')");
+                fs.writeFileSync(__dirname+'/cel-'+index+'.png',Buffer.from(url.split(',')[1],'base64'));
+              }
             }
             console.log('All 54 menu actions, 5 sizes, pause, side peek and recall OK');
           }
@@ -406,7 +417,7 @@ async function hostTest(mock = false) {
             item.click();
             await expect(row,String(index));
             if(!fixture){
-              await wait();
+              await expect("document.querySelector('#qx-canvas').dataset.figure",'art-'+index);
               const shot=await execute("document.querySelector('#qx-canvas').toDataURL('image/png')");
               const png=Buffer.from(shot.split(',')[1],'base64');
               assert(png.length>16000,'Empty illustration '+index);

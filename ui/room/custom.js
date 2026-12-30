@@ -1,5 +1,5 @@
 // The ZIP is assembled entirely in this page. Only fixed catalogue indices
-// reach the vector renderer. No file permissions and no external requests.
+// reach the illustrated player. No file permissions and no external requests.
 const {tracks,packs:nativePacks,suggested}=loadModule('catalog');
 const {petArt,illustration}=loadModule('painted');
 const packs=[...nativePacks,petArt],artOffset=nativePacks.length*9;
@@ -46,7 +46,7 @@ async function savePhoto(v,id){
  const canvas=document.createElement('canvas');
  canvas.width=1152;canvas.height=1248;
  const context=canvas.getContext('2d');
- context.drawImage(id>=artOffset?await artImage(asRow(id),v.t):await paint(svg(v,1152)),0,0);
+ context.drawImage(id>=artOffset?await artImage(asRow(id),v.t):await paint(svg(v,1152,'',sheetURLs[id])),0,0);
  saveFile(await bitmap(canvas,'image/png'),`群星-${titles[id]}.png`);
 }
 function setupMixer($,$$,preview,toast){
@@ -104,9 +104,12 @@ function setupMixer($,$$,preview,toast){
             render(illustration(k,t),src);
           }else image=await artImage(k,t);
         }else{
-          const v=pose(asPack(chosen),k,t);
-          if(render)render(rig(v));
-          else image=await paint(svg(v,576));
+          const v=pose(asPack(chosen),k,t,count);
+          if(render){
+            const src=getSheet(v.id);
+            if(!src.complete||!src.naturalWidth)await src.decode();
+            render(rig(v),src);
+          }else image=await paint(svg(v,576,'',sheetURLs[v.id]));
         }
         ctx.drawImage(image,192*col,208*row,192,208);
         progress.value++;

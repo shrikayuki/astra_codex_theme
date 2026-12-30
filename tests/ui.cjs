@@ -167,7 +167,7 @@ async function run(){
     await open('gallery');await click('[data-wall="2"]');assert((await page.getAttribute('#wall','src')).endsWith('captain.webp'));await snap('captain');
     await open('gallery');await click('[data-wall="0"]');
     await open('profile');await validLinks();await click('#panel [data-open=pet]');await validLinks();
-    assert.equal(await page.locator('.room-link').getAttribute('href'),'qunxing.html#art-0');
+    assert.equal(await page.locator('.room-link').getAttribute('href'),'qunxing.html#action-36');
     await click('[data-edition=native]');
     await snap('pet');
     assert.equal(await page.locator('.room-link').getAttribute('href'),'qunxing.html#action-36');
