@@ -1,0 +1,15 @@
+{
+  "name": "qunxing-desktop",
+  "productName": "群星",
+  "version": "3.0.0",
+  "private": true,
+  "description": "群星 · GPT 龙娘桌宠",
+  "main": "main.cjs",
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "45.8.3"
+  }
+}

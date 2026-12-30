@@ -1,0 +1,362 @@
+/* The overlay never captures the launcher's editor or the transparent
+   rectangle around the little captain. Only #qx-hit is a pointer target. */
+#qx-buddy {
+  --qx-tint:var(--accent,#ccb6ff);
+  --qx-fg:var(--ink,#f2ecff);
+  --qx-base:var(--panel,#202343);
+  position:fixed;
+  inset:0 auto auto 0;
+  z-index:6;
+  isolation:isolate;
+  pointer-events:none;
+  user-select:none;
+  -webkit-user-select:none;
+  will-change:transform;
+  transition:none;
+}
+#qx-buddy[hidden],#qx-bubble[hidden],body.menu-open #qx-buddy {display:none!important}
+#qx-canvas {
+  width:100%;
+  height:100%;
+  display:block;
+  filter:drop-shadow(0 4px 5px #120c3b55) drop-shadow(0 0 6px #b799ff33);
+}
+#qx-buddy.qx-flipped #qx-canvas {transform:scaleX(-1)}
+#qx-hit {
+  position:absolute;
+  inset:7% 16% 6%;
+  border:0;
+  padding:0;
+  pointer-events:auto;
+  background:none;
+  border-radius:40% 40% 32% 32%;
+  touch-action:none;
+  cursor:grab;
+  transition:none;
+  -webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent;
+}
+#qx-hit:active,#qx-buddy.qx-dragging #qx-hit {cursor:grabbing;transform:none}
+#qx-hit:focus-visible {outline:2px dashed var(--qx-tint);outline-offset:2px}
+#qx-buddy .qx-orbit {
+  position:absolute;
+  z-index:-1;
+  pointer-events:none;
+  width:57%;
+  margin-left:21.5%;
+  bottom:3%;
+  height:7%;
+  border-radius:50%;
+  background:radial-gradient(ellipse,#fff9 0%,var(--qx-tint) 19%,transparent 69%);
+  opacity:.62;
+  filter:blur(2px);
+}
+#qx-buddy:not([data-mode=perch]) .qx-orbit,
+#qx-buddy.qx-dragging .qx-orbit {display:none}
+#qx-bubble {
+  --qx-drift:0px;
+  --qx-tail:0px;
+  position:absolute;
+  z-index:2;
+  bottom:99%;
+  left:50%;
+  width:max-content;
+  max-width:min(195px,calc(100vw - 10px));
+  text-align:center;
+  font:500 12.5px/1.5 -apple-system,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;
+  letter-spacing:.015em;
+  text-wrap:balance;
+  padding:7px 13px;
+  border-radius:14px;
+  color:var(--qx-fg);
+  border:1px solid color-mix(in srgb,var(--qx-tint) 57%,transparent);
+  background:color-mix(in srgb,var(--qx-base) 95%,transparent);
+  box-shadow:0 5px 14px #03052135,inset 0 1px 1px #f9eaff29;
+  transform:translateX(calc(-50% + var(--qx-drift)));
+  animation:qx-pop .23s ease-out;
+}
+#qx-bubble:after {
+  content:"";
+  position:absolute;
+  top:calc(100% - 4px);
+  left:calc(50% + var(--qx-tail) - 4px);
+  width:8px;
+  height:8px;
+  border-right:inherit;
+  border-bottom:inherit;
+  background:var(--qx-base);
+  transform:rotate(45deg);
+}
+#qx-bubble.qx-below {bottom:auto;top:98%}
+#qx-bubble.qx-below:after {top:-5px;transform:rotate(225deg)}
+.qx-dust {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+}
+.qx-dust i {
+  position:absolute;
+  top:49%;
+  left:47%;
+  color:#ffadcf;
+  font:normal 19px/1 Georgia,serif;
+  filter:drop-shadow(0 0 4px #ffade685);
+  animation:qx-scatter .89s ease-out both;
+}
+.qx-dust i:nth-child(2n) {color:#fff4ba;font-size:14px}
+.qx-dust i:nth-child(4n) {color:#b2edff}
+@keyframes qx-pop {from{opacity:.15;translate:0 5px}to{opacity:1;translate:0 0}}
+@keyframes qx-scatter {
+  0%{opacity:0;transform:translate(0) scale(.4)}
+  17%{opacity:1}
+  78%{opacity:1}
+  100%{opacity:0;transform:translate(var(--qx-x),var(--qx-y)) rotate(-12deg) scale(1.12)}
+}
+@media(max-width:680px){
+  body:not(.desktop-buddy) #qx-bubble {font-size:11.5px;padding:6px 9px;max-width:154px}
+  /* The mobile portrait looks down at the perch. Keep her face visible. */
+  body:not(.desktop-buddy) #qx-buddy:is([data-mode=perch],[data-mode=edge]):not(.qx-dragging) #qx-bubble {
+    max-width:min(54vw,172px);
+    top:auto;
+    bottom:11%;
+    left:auto;
+    right:89%;
+    transform:none;
+  }
+  body:not(.desktop-buddy) #qx-buddy:is([data-mode=perch],[data-mode=edge]):not(.qx-dragging) #qx-bubble:after {
+    top:calc(50% - 4px);
+    left:calc(100% - 4px);
+    transform:rotate(-45deg);
+  }
+  body:not(.desktop-buddy) #qx-buddy[data-mode=edge]:not(.qx-dragging) #qx-bubble {bottom:36%}
+  body:not(.desktop-buddy) #qx-buddy[data-mode=edge][data-side=left]:not(.qx-dragging) #qx-bubble {right:auto;left:89%}
+  body:not(.desktop-buddy) #qx-buddy[data-mode=edge][data-side=left]:not(.qx-dragging) #qx-bubble:after {
+    left:-5px;
+    transform:rotate(135deg);
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #qx-buddy *,#buddy-dialog,#buddy-dialog *{animation:none!important;transition:none!important}
+}
+[data-motion=still] #qx-bubble,[data-motion=still] .qx-dust i {animation:none}
+
+/* A separate dialog leaves native skin installation and the sprite player
+   independently addressable from the theme centre. */
+#buddy-dialog {
+  --qx-wash:color-mix(in srgb,var(--accent) 8%,transparent);
+  width:min(514px,calc(100% - 32px));
+  color:var(--ink);
+  background:linear-gradient(150deg,color-mix(in srgb,var(--panelAlt) 69%,var(--surface)),var(--surface) 57%);
+  border:1px solid var(--line);
+  box-shadow:0 24px 95px #02041877,inset 0 1px 0 #ffffff1f;
+  padding:0;
+  border-radius:22px;
+  max-height:calc(100dvh - 38px);
+  overflow:hidden;
+  font-size:14px;
+  line-height:1.4;
+}
+#buddy-dialog[open]{display:flex;flex-direction:column}
+#buddy-dialog::backdrop{background:#0408217d;backdrop-filter:blur(6px)}
+#buddy-dialog :is(button,a,h2,.qx-title,.qx-intro>div,.qx-bottom,.qx-adjust,.qx-options){display:flex;align-items:center}
+#buddy-dialog :is(button,a){
+  border-radius:9px;
+  gap:7px;
+  color:var(--muted);
+  justify-content:center;
+  min-height:34px;
+  font-size:13px;
+  font-weight:500;
+  padding:0 6px;
+}
+#buddy-dialog :is(button,a):hover{color:var(--ink);background:var(--qx-wash)}
+#buddy-dialog .icon{width:16px;height:16px}
+#buddy-dialog .qx-title {
+  padding:14px 17px 13px 23px;
+  color:var(--ink);
+  border-bottom:1px solid var(--line-low);
+  justify-content:space-between;
+  flex-shrink:0;
+}
+#buddy-dialog h2 {gap:10px;font-size:18px;font-weight:600;letter-spacing:.05em;margin:0}
+#buddy-dialog h2 .icon {color:var(--accent);width:20px;height:20px}
+#buddy-dialog .qx-looks {
+  display:flex;
+  padding:3px;
+  gap:3px;
+  border-radius:11px;
+  border:1px solid var(--line-low);
+  background:var(--panel);
+  margin:0 13px 0 auto;
+}
+#buddy-dialog .qx-looks button {
+  min-height:29px;
+  padding-inline:10px;
+  gap:6px;
+  font-size:13px;
+  white-space:nowrap;
+  border-radius:8px;
+}
+#buddy-dialog .qx-looks small {font:11px var(--mono);opacity:.86}
+#buddy-dialog .qx-looks [aria-pressed=true] {color:var(--filled);background:var(--accent);font-weight:600}
+#buddy-dialog #qx-close {width:34px}
+#buddy-dialog #qx-close .icon{width:19px;height:19px}
+#buddy-dialog .qx-scroller{padding:19px 23px 12px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#buddy-dialog .qx-portrait {
+  display:grid;
+  grid-template-columns:38% 1fr;
+  position:relative;
+  isolation:isolate;
+  align-items:center;
+  min-height:157px;
+  border:1px solid var(--line);
+  background:radial-gradient(ellipse at 20% 74%,color-mix(in srgb,var(--accentAlt) 36%,transparent),transparent 57%),
+    linear-gradient(126deg,var(--panelAlt),color-mix(in srgb,var(--panel) 54%,transparent));
+  border-radius:16px;
+  overflow:hidden;
+}
+#qx-thumb {
+  width:100%;
+  max-height:178px;
+  object-fit:contain;
+  position:relative;
+  filter:drop-shadow(0 6px 9px #180b4144);
+  margin:0;
+}
+#buddy-dialog .qx-stars {position:absolute;width:38%;height:100%;z-index:-1}
+#buddy-dialog .qx-stars:before,#buddy-dialog .qx-stars:after{
+  content:"";
+  position:absolute;
+  inset:12% 10%;
+  border-radius:50%;
+  border:1px dotted var(--accent);
+  opacity:.42;
+}
+#buddy-dialog .qx-stars:after{inset:33% -2%;transform:rotate(-21deg);border-style:solid;opacity:.44}
+#buddy-dialog .qx-stars i {
+  position:absolute;
+  width:10px;
+  height:14px;
+  background:var(--highlight);
+  clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,36% 62%,0 50%,36% 38%);
+}
+#buddy-dialog .qx-stars i:nth-child(1){left:12%;top:24%}
+#buddy-dialog .qx-stars i:nth-child(2){right:10%;bottom:13%;background:var(--secondary)}
+#buddy-dialog .qx-stars i:nth-child(3){right:6%;top:14%;transform:scale(.68)}
+#buddy-dialog .qx-stars i:nth-child(4){left:10%;bottom:20%;background:var(--accent);transform:scale(.7)}
+#buddy-dialog .qx-intro {padding:12px 10px 12px 14px;min-width:0}
+#buddy-dialog .qx-intro>div {gap:10px}
+#buddy-dialog h3 {font-size:20px;font-weight:650;letter-spacing:.09em;margin:0}
+#qx-name {
+  border-radius:24px;
+  padding:3px 9px;
+  font-size:12px;
+  color:var(--accent);
+  background:var(--qx-wash);
+  border:1px solid var(--line);
+}
+#qx-line {min-height:22px;margin:9px 0 14px;color:var(--muted);font-size:13px}
+#buddy-dialog .qx-treats button {background:var(--qx-wash);border:1px solid var(--line);color:var(--ink);padding:0 12px}
+#buddy-dialog .qx-treats button:first-child{color:var(--filled);background:var(--accent);border-color:var(--accent)}
+#buddy-dialog .qx-treats button:hover{border-color:var(--accent);filter:brightness(1.09)}
+#buddy-dialog .qx-ticket {
+  display:grid;
+  place-items:center;
+  position:relative;
+  width:17px;
+  height:13px;
+  font:normal 9px/11px serif;
+  color:#fff6c3;
+  background:#242041;
+  border:1px solid #a59bd5;
+  border-radius:3px;
+  transform:rotate(-8deg);
+}
+#buddy-dialog .qx-ticket:after{content:"";position:absolute;bottom:1px;right:2px;width:7px;height:1px;background:#89ffdb}
+#buddy-dialog .qx-choices {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:5px;
+  margin:16px 0;
+  background:var(--panel);
+  border-radius:12px;
+  padding:4px;
+  border:1px solid var(--line-low);
+}
+#buddy-dialog .qx-choices [aria-pressed=true]{
+  background:color-mix(in srgb,var(--accent) 15%,var(--panel));
+  box-shadow:inset 0 0 0 1px var(--line);
+  color:var(--accent);
+}
+#buddy-dialog .qx-adjust {gap:16px;min-height:37px;margin-top:7px}
+#buddy-dialog label {font-weight:500;letter-spacing:.045em;flex-shrink:0}
+#buddy-dialog :is(input,select) {min-width:0;flex:1;color:var(--ink);font:inherit;accent-color:var(--accent);cursor:pointer}
+#buddy-dialog input[type=range]{margin:0}
+#buddy-dialog output {width:44px;color:var(--accent);font:13px var(--mono);text-align:right}
+#buddy-dialog select {
+  font-size:13px;
+  padding:6px 11px;
+  border-radius:8px;
+  background:var(--panel);
+  border:1px solid var(--line);
+}
+#buddy-dialog select:focus-visible{outline:2px solid var(--secondary)}
+#buddy-dialog #qx-random{width:39px;border:1px solid var(--line);color:var(--accent)}
+#buddy-dialog .qx-options {gap:7px;margin-top:17px}
+#buddy-dialog .qx-options button {flex:1;padding:0 4px;gap:5px;font-size:12px;border:1px solid var(--line)}
+#buddy-dialog .qx-options [aria-pressed=true] .icon{color:var(--accent)}
+#buddy-dialog #qx-message {min-height:21px;color:var(--muted);font-size:12.5px;line-height:1.65;margin:13px 0 15px}
+#buddy-dialog .qx-bottom {padding-top:10px;justify-content:space-between;border-top:1px solid var(--line-low)}
+#buddy-dialog .qx-bottom a {color:var(--accent);font-size:12.5px}
+#buddy-dialog #qx-reset {font-size:12px}
+@media(max-width:510px){
+  #buddy-dialog{width:calc(100% - 24px);max-height:calc(100dvh - 24px)}
+  #buddy-dialog .qx-scroller {padding:12px}
+  #buddy-dialog .qx-title {padding:10px 9px 10px 14px}
+  #buddy-dialog .qx-looks {margin-right:6px}
+  #buddy-dialog .qx-looks button {padding-inline:7px;gap:4px}
+  #buddy-dialog .qx-intro {padding:8px}
+  #buddy-dialog .qx-portrait {min-height:134px;grid-template-columns:35% 1fr}
+  #buddy-dialog .qx-treats button{padding:0 7px;gap:4px;font-size:12px;min-height:32px}
+  #buddy-dialog .qx-intro>div {gap:6px}
+  #qx-line {font-size:12px;margin:7px 0}
+  #buddy-dialog .qx-choices button{gap:4px;font-size:12px;padding:0 1px}
+  #buddy-dialog .qx-scroller .qx-options {display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  #buddy-dialog .qx-options button{gap:7px}
+  #buddy-dialog .qx-options {margin-top:12px}
+  #buddy-dialog .qx-adjust {gap:10px}
+  #buddy-dialog .qx-bottom a,#buddy-dialog #qx-reset {font-size:11.5px;gap:4px}
+}
+@media(max-width:385px){
+  #buddy-dialog h2 {font-size:16px}
+  #buddy-dialog h2 .icon {display:none}
+  #buddy-dialog .qx-looks button {font-size:12px}
+  #buddy-dialog .qx-choices .icon,#buddy-dialog .qx-treats .icon,#buddy-dialog .qx-ticket {display:none}
+  #buddy-dialog .qx-treats button {font-size:11.5px}
+  #buddy-dialog .qx-choices {gap:3px;padding:3px}
+  #buddy-dialog .qx-bottom a,#buddy-dialog #qx-reset {padding:0 3px}
+}
+
+/* Sandboxed desktop host. The host tests the alpha under the cursor before
+   forwarding pointer events, leaving the rest of the screen clickable. */
+body.desktop-buddy,html:has(body.desktop-buddy) {
+  background:transparent!important;
+  padding:0;
+  margin:0;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+}
+.desktop-buddy #qx-hit {inset:0;border-radius:0}
+.desktop-buddy #qx-canvas {filter:drop-shadow(0 2px 3px #25184a4d)}
+.desktop-buddy #qx-bubble {
+  max-width:calc(100vw - 10px);
+  color:#37234e;
+  background:#fff8fff5;
+  border-color:#cbb7ed;
+  box-sizing:border-box;
+  padding:4px 8px;
+  font-size:clamp(10px,6vw,14px);
+  box-shadow:0 2px 6px #39255b24;
+}
+.desktop-buddy #qx-bubble:after {background:#fff8ff}

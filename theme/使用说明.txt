@@ -1,0 +1,83 @@
+群星  /  QUNXING
+Codex 主题包  3.0
+
+先完整解压。想直接看到群星和星图，请双击 index.html。
+想在 Codex 里用，推荐先导入星夜紫，再添加群星桌宠。这两项无需第三方换肤工具。
+
+一、给 Codex 桌面版换色
+
+1. 双击 index.html，打开「主题配色」，选择 Windows 或 macOS 后复制主题码。
+   也可直接打开 theme 内对应系统的 TXT，复制以 codex-theme-v1: 开头的完整一行。
+2. Codex → 设置 → 外观 → 深色主题或浅色主题 → 导入。粘贴后确认。
+3. 切换至相应的外观模式。若要保留旧配色，可在导入前先分享或导出旧主题。
+
+   星夜紫    qunxing-nebula    深色    紫瞳与午夜蓝    Tokyo Night 代码高亮
+   蔷薇粉    qunxing-rose      深色    软粉与桑葚紫    Tokyo Night 代码高亮
+   极光青    qunxing-aurora    深色    青色信标与深海蓝    Nord 代码高亮
+   月光白    qunxing-lunar     浅色    月白与鸢尾紫    GitHub Light 代码高亮
+
+同一深色槽位一次使用一套配色。没有导入按钮时，可在「主题配色」中点色块复制颜色值，按版本支持的选项手动设置。
+字体优先使用系统中已有的 Segoe UI / Cascadia Mono 或 SF Pro Text / SF Mono。缺少时请在外观中选本机常用字体。
+原生主题码提供配色、字体和内置语法高亮。角色插画、独立启动台与桌宠分别使用下面的方式。
+
+二、让群星出现在桌面
+
+双击 qunxing.html，点「原画」查看 9 张精绘和星光特效，点「灵动」切换 6 套 54 个动作。可摸头、开小窗、保存贴纸，或混搭九个状态。
+推荐先把 pet 内的 qunxing-art 文件夹放入下列目录。也可以把七个文件夹都装上，单独安装时保持文件夹名不变。已有同名桌宠请先备份。
+Windows    %USERPROFILE%\.codex\pets\
+macOS / Linux    ~/.codex/pets/
+自定义了 CODEX_HOME 时使用该目录下的 pets/。
+
+检查目录层级。例如，pets/qunxing-art/ 下直接放 pet.json 和 spritesheet.webp 这两个文件。
+打开 Codex 设置 → 桌宠（Pets），刷新列表，选择「群星 · 原画」或其他喜欢的版本。输入 /pet 显示或隐藏。
+各版本能同时安装，Codex 一次按任务状态播放一套的 9 个动作。切换时在桌宠列表中重新选择即可。
+部分旧版本、管理策略或终端环境可能不提供桌宠。系统开启「减少动态效果」时，桌宠可能只显示静帧。
+恢复时选择其他角色或隐藏。可自行移走本次添加的相应文件夹。
+动作清单和混搭说明见 pet/README.txt。
+
+三、用独立启动台发起任务
+
+保留解压目录结构，双击 index.html。推荐使用新版 Edge、Chrome、Safari 或 Firefox。
+点右上角的色板切换配色，在「壁纸画廊」更换启动台背景。群星头像可打开角色档案。
+点「陪伴设置」切换原画或灵动。可守在输入框、自由散步或贴边探头，轻点脸和翅膀会有不同反应，长按摸摸头。
+音效默认关闭。可暂停或隐藏桌宠。自选背景可保留本地副本，需要时可在壁纸画廊删除。
+快捷指令将文字添到输入框。Ctrl / ⌘ + K 打开指令库，书签或 Ctrl / ⌘ + S 保存当前草稿。
+点「选择项目」可填写本机项目绝对路径，留空也可以。启动台不会读取或上传项目文件。
+上箭头或 Ctrl / ⌘ + Enter 通过 codex://threads/new 链接把任务带到本机桌面端。核对内容和项目后由你手动发送。
+未安装客户端、链接被拦截或文字过长时，请点复制按钮手动粘贴。请勿把密码、密钥等敏感信息写入链接。
+手动保存的草稿、壁纸副本及外观偏好保留在当前浏览器，文件模式下能否持久化由浏览器决定。清理站点数据会移除这些记录。
+启动台不提供模型服务，不读取账号或实际额度。问候语仅为角色台词。这里的页面布局不会随主题码导入桌面客户端。
+
+四、可选的桌面立绘皮肤
+
+skins 里的两个 ZIP 是不同第三方工具的素材包，按现有工具选其一。它们不能粘贴到原生外观设置里。
+• Codex Skin Switcher 选「导入主题包」，选择 Qunxing-Skin-Switcher.zip，再选应用。包内含横幅、星空背景和角色卡。
+• macOS 的 Codex Themes Desktop 先解压 Qunxing-Dream-Skin.zip，在 My Themes 中导入内含 theme.json 与 background.jpg 的 qunxing 目录，再点 Apply。
+第三方工具可能需要本机应用调试权限，兼容情况随系统、工具和 Codex 版本变化。请先确认信任该工具。需要恢复时在原工具中恢复默认外观。
+主题包只附素材和配置，不安装或运行任何换肤工具。启动台与第三方皮肤的布局分别由各自程序控制。
+
+五、Codex CLI 与终端
+
+复制 terminal/themes 下的 .tmTheme 文件到 ~/.codex/themes，Windows 为 %USERPROFILE%\.codex\themes。
+如设置过 CODEX_HOME，将文件放在该目录的 themes 下。重启 Codex CLI，输入 /theme，搜索 qunxing，选择与当前终端明暗模式相符的主题。
+CLI 的 /theme 负责代码和差异高亮。使用 /theme 重新选择原来的主题即可恢复。
+需要匹配终端底色时，可选用 terminal 下同名方案。
+• iTerm2 通过 Profiles → Colors → Color Presets → Import 选 .itermcolors。
+• Windows Terminal 先备份自己的 settings.json，将所选 JSON 对象追加到现有 schemes 数组中，再在配置文件的外观中选择对应的 Qunxing 配色。不要覆盖整个 settings.json。
+支持图形的终端可以用 /pets qunxing-art 唤出已安装的原画版，/pets off 隐藏。需要支持 Kitty 图形、Sixel 或 iTerm2 3.6 及以上的终端。部分终端复用器不支持桌宠。
+单独下载终端包时，themes、iTerm2 与 Windows-Terminal 直接位于终端包根目录。
+
+六、原画与参考
+
+wallpapers 里有 2 张宽屏星空图、6 张透明立绘，extras 子目录另收录飞行、委屈和审查 3 张。
+独立透明桌面窗口需单独下载桌面包。主主题包的 companion.html 供宿主显示角色，直接在浏览器中打开不会自动变为置顶窗口。
+本主题根据龙娘角色参考图创作。它是独立作品，与 OpenAI、Codex 和第三方主题工具没有隶属关系。
+界面图标包含 Lucide 作品，许可文本已保留在 index.html 中。
+
+交互参考   https://github.com/hillarybeasley8876-dot/antigravity-hakimi-theme
+外观设置   https://learn.chatgpt.com/docs/reference/settings#appearance
+桌宠说明   https://learn.chatgpt.com/docs/pets
+终端主题   https://learn.chatgpt.com/docs/cli-customization
+预填链接   https://learn.chatgpt.com/docs/reference/commands#deep-links
+皮肤格式   https://github.com/bytefer/codex-skin-switcher
+皮肤格式   https://github.com/NBchitu/CodexThemes-App

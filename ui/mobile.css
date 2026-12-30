@@ -1,0 +1,235 @@
+@media(min-width:1650px){
+  :root{--col:284px;--bar:92px;--pad:8cqw;--hero:clamp(378px,min(41vh,34cqw),642px)}
+  .bridge{width:min(calc(100% - var(--pad)*2),min(1320px,134vh))}
+  .scene{height:calc(var(--hero) + var(--bar) + var(--compose) + 214px)}
+  #wall{object-position:75% top}
+  .overline{font-size:14px}
+  .saying{font-size:20px}
+}
+@media(min-width:1500px) and (min-aspect-ratio:19/10){
+  #wall{max-width:calc((var(--hero) + var(--bar)) * 3.1);margin-inline:auto;
+    mask-image:linear-gradient(transparent,black 7%),linear-gradient(90deg,transparent 1%,black 12%,black 93%,transparent);
+    mask-composite:intersect}
+  h1{font-size:clamp(40px,5.6vh,62px)}
+}
+@media (min-width:881px) and (max-height:790px){
+  :root{--compose:134px;--hero:clamp(244px,37vh,300px);--bar:64px}
+  .composer{padding:16px 18px;gap:10px}.quick{margin-top:28px}.footnote{padding:26px 0 20px}
+  .tile{height:clamp(84px,12.8vh,100px)}.section-heading{margin-bottom:13px}
+  .identity{margin-bottom:18px}.nav-heading{margin-top:20px}
+  .lower-nav .nav-item{margin-bottom:9px}.nav-item{height:41px}
+  h1{font-size:min(4.22cqw,6.8vh);margin:14px 0}
+  .hero{padding-bottom:.2cqw}.scene{height:calc(var(--hero) + var(--bar) + var(--compose) + 126px)}
+}
+@media (min-width:881px) and (max-height:640px){
+  .chart{display:none}
+  .lower-nav{padding-bottom:10px}
+  .nav-heading{margin-top:14px}
+  nav{gap:3px}
+}
+@container (max-width:950px){
+  .edition{display:none}
+  .bridge{width:89.5%}
+  .hero,.scene{--qx-hero:clamp(290px,38.7cqw,357px)}
+  .hero{height:var(--qx-hero)}
+  .scene{height:calc(45cqw + var(--bar) + 201px)}
+  .tile{padding:10px;gap:8px}
+  .tile-arrow{top:9px;right:9px}
+  .tile small{letter-spacing:0}
+  .orb{width:clamp(43px,6cqw,63px)}
+  .saying{font-size:14px}
+  .overline{font-size:10px}
+  .topbar{padding:0 3.5cqw}
+}
+@container (max-width:780px){
+  .tile small{font-size:11px}
+  .tile{gap:6px;padding:9px}
+  .tile b{font-size:14px}
+  .tile-arrow{width:13px;height:13px;top:8px;right:7px}
+  .actions{gap:8px}
+  .tool{padding:0 11px;height:35px;font-size:13px}
+  .saying{font-size:13px;letter-spacing:.045em}
+  .scene::after{background:linear-gradient(90deg,#04081e44,transparent 80%)}
+  .hero,.scene{--qx-hero:275px}
+  .hero{height:var(--qx-hero)}
+  .scene{height:552px}
+  h1{font-size:4.52cqw}
+  .composer{min-height:140px}
+}
+@media (max-width:880px){
+  :root{--bar:68px}
+  .app{display:block}
+  main{min-height:100dvh}
+  aside{position:fixed;width:266px;max-width:85vw;inset:0 auto 0 0;padding:0 18px;transform:translateX(-103%);visibility:hidden;
+    transition:transform .24s,visibility .24s}
+  .menu-open aside{transform:none;visibility:visible}
+  .scrim{position:fixed;inset:0;z-index:3;background:#00051aa1;backdrop-filter:blur(5px);display:block;opacity:0;visibility:hidden;transition:.24s}
+  .menu-open .scrim{opacity:1;visibility:visible}
+  body.menu-open{overflow:hidden}
+  .brandline{gap:9px}
+  .sys-planet{display:none}
+  #showmenu{display:grid;margin-left:-4px;color:var(--ink)}
+  .nav-item{font-size:15px;height:47px}
+  .footnote{padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
+  .hero{padding-bottom:0}
+}
+@media (max-width:680px){
+  :root{--bar:61px}
+  .bridge{width:90.6%}
+  .brandline{font-size:14px;letter-spacing:.07em;gap:5px}
+  .topbar{padding:0 4.6cqw}
+  .actions{gap:8px}
+  .tool{font-size:13px;min-height:34px;height:34px;padding:0 10px;gap:5px}
+  .tool .icon{width:15px;height:15px}
+  .swatches b{width:11px;height:11px}
+  #themeName{display:none}
+  .hero,.scene{--qx-hero:clamp(266px,62vw,334px)}
+  .hero{height:var(--qx-hero)}
+  .scene{height:calc(var(--bar) + clamp(266px,62vw,334px) + 112px);mask-image:linear-gradient(black 60%,transparent 99%)}
+  #wall{--shift:36px;object-position:78% top}
+  .scene::after{background:linear-gradient(90deg,rgba(6,10,34,.8),rgba(6,10,34,.38) 45%,transparent 67%),linear-gradient(0deg,#080e25,transparent 52%)}
+  [data-theme=aurora] .scene::after{background:linear-gradient(90deg,rgba(5,26,34,.92),rgba(5,31,46,.5) 45%,transparent 70%),linear-gradient(0deg,#071922,transparent 58%)}
+  [data-theme=lunar] .scene::after{background:linear-gradient(90deg,#f5f3fcf0,#f5f3fcd4 42%,transparent 75%),linear-gradient(0deg,#f5f3fc,transparent 55%)}
+  .welcome{padding:12px 0 0 0}
+  .overline{font-size:9px;gap:7px;letter-spacing:.13em;width:174px}
+  .overline .north-star{width:12px}
+  h1{font-size:clamp(30px,7.7vw,42px);line-height:1.3;letter-spacing:.06em;margin:10px 0 13px}
+  h1 span{display:block}
+  .saying{font-size:clamp(13px,2.75vw,15px);letter-spacing:.04em;gap:5px;line-height:1.65;text-shadow:0 1px 4px #080b26b3}
+  [data-theme=lunar] .saying{text-shadow:0 1px 4px #fff}
+  .refresh{margin:0;width:25px;color:inherit}
+  .refresh .icon{width:13px;height:13px}
+  .composer{gap:12px;min-height:142px;padding:16px 14px;border-radius:13px}
+  #draft{font-size:16px;letter-spacing:.01em}
+  .compose-left{gap:6px}.compose-right{gap:2px}
+  .compose-right .icon-btn{width:32px}
+  .path{gap:5px;font-size:13px;max-width:31vw}
+  .path .icon:first-child{width:16px}
+  .add{width:31px}.send{width:36px;height:36px;margin-left:4px}
+  .send .icon{width:21px;height:21px}
+  .quick{margin-top:31px}
+  .cards{gap:10px}
+  .section-heading{gap:13px;margin-bottom:15px}
+  .section-heading h2{font-size:15px}
+  .tile{flex-direction:column;justify-content:center;gap:8px;height:clamp(121px,26vw,150px);text-align:center}
+  .tile span{gap:5px}
+  .tile .orb{width:51px}
+  .tile small{display:none}
+  .tile b{font-size:14px;font-weight:500}
+  .footnote{font-size:11px;padding-top:36px;padding-bottom:calc(env(safe-area-inset-bottom) + 26px);gap:6px;letter-spacing:.02em}
+  .thin{width:19px;margin:0 4px}
+}
+@media(max-width:420px){
+  .welcome{padding-top:17px}
+  .hero,.scene{--qx-hero:clamp(240px,70vw,283px)}
+  .hero{height:var(--qx-hero)}
+  .saying{font-size:12.5px;gap:4px}
+  .scene{height:calc(var(--bar) + clamp(240px,70vw,283px) + 111px)}
+  #wall{object-position:79% top}
+  .cards{gap:8px}
+  .tile{border-radius:10px}
+  .tile-arrow{width:12px;height:12px}
+  .tile .orb{width:46px}
+  .footnote .thin{display:none}
+}
+@media(max-width:359px){
+  .tool.get{font-size:12px}
+  .brandline{font-size:13px}
+  .topbar{padding-inline:10px}
+  .tile b{font-size:13px}
+  #draft{font-size:15px}
+  .saying{font-size:11.5px}
+  .compose-left{gap:2px}
+  .path{padding:0 2px;max-width:86px}
+  .send{margin-left:0}
+  .swatches b:nth-child(3){display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}
+@media (max-width:680px){
+  .saying{color:#e6e8ff}
+  [data-theme=lunar] .saying{color:#27274a}
+  .saying #quote{max-width:55vw;text-wrap:balance}
+  .saying .refresh{color:#fff;box-shadow:0 0 0 1px #b5baff22;background:#070d26aa;border-radius:50%;width:25px}
+  [data-theme=lunar] .saying .refresh{background:#f2efffee;color:#3d3762}
+  .scene::after{background:linear-gradient(90deg,#060a22d9,#060a2255 50%,transparent 71%),linear-gradient(0deg,#080e25 3%,#080e25a1 43%,transparent 60%)}
+  [data-theme=lunar] .scene::after{background:linear-gradient(90deg,#f5f3fcfb,#f5f3fce0 42%,transparent 71%),linear-gradient(0deg,#f5f3fc 3%,#f5f3fcaa 39%,transparent 60%)}
+}
+@media(min-width:681px) and (max-width:880px) and (min-height:880px){
+  :root{--bar:76px}
+  .hero,.scene{--qx-hero:min(36vh,47cqw)}
+  .hero{height:var(--qx-hero)}
+  .scene{height:min(72vh,91cqw)}
+  #wall{object-position:76% 12%}
+  h1{font-size:4.85cqw}
+  .saying{font-size:1.86cqw}
+  .composer{min-height:172px}
+}
+
+/* The captain's star card sits at 70% of the source image height. Frame it
+   above the composer at every aspect ratio, without stretching the artwork. */
+.scene[data-pic=starlight]{
+  --qx-top:calc(var(--bar)*.61);
+  --qx-room:0px;
+  --qx-art:calc((var(--bar) + var(--qx-hero,var(--hero)) - var(--qx-top) - var(--qx-room)) * 1.36);
+  background:radial-gradient(ellipse at 30% 40%,#0f1a45,transparent 48%),#040a21;
+}
+.scene[data-pic=starlight]::before{
+  content:"";position:absolute;inset:0;
+  background:url(media/starlight.webp) left top/cover;
+  mask-image:linear-gradient(90deg,black 5%,transparent 52%);
+}
+.scene[data-pic=starlight] #wall{
+  position:absolute;right:max(0px,50% - 865px);margin:0;
+  top:var(--qx-top);width:min(100%,var(--qx-art)*1.775);height:var(--qx-art);
+  object-position:77% top;
+  mask-image:linear-gradient(transparent,black 5%,black 77%,transparent),
+    linear-gradient(90deg,transparent,black 26%);
+  mask-composite:intersect
+}
+@container(min-width:1730px) {
+  .scene[data-pic=starlight] #wall{
+    mask-image:linear-gradient(transparent,black 5%,black 77%,transparent),
+      linear-gradient(90deg,transparent,black 26%,black 91%,transparent);
+  }
+}
+@media(max-width:680px){
+  .scene[data-pic=starlight]{--qx-top:47px;--qx-room:clamp(80px,24vw,103px)}
+  .scene[data-pic=starlight] #wall{object-position:74% top}
+}
+
+/* Transparent full-body covers share one constellation backdrop. The image
+   is fitted inside the visible space to keep hair, heels and props intact. */
+.scene[data-portrait]{
+  --qx-focus:calc(50% + min(29%,454px));
+  --qx-top:calc(var(--bar) - 6px);
+  --qx-view:calc(var(--qx-hero,var(--hero)) - 3px);
+  background:radial-gradient(ellipse at var(--qx-focus) 36%,var(--hover),transparent 50%),
+    #060c21 url(media/orbit.webp) center/cover;
+}
+.scene[data-portrait]::before{
+  content:'';position:absolute;left:var(--qx-focus);top:calc(var(--qx-top) + .47 * var(--qx-view));
+  transform:translate(-50%,-50%);aspect-ratio:1;width:min(36%,var(--qx-view));
+  border-radius:50%;border:1px solid #d8c6f65c;box-shadow:0 0 34px #a27dec33,inset 0 0 41px #c593f023;
+  background:radial-gradient(ellipse at 50% 52%,#e8b4ff50,#9467ff2e 60%,transparent 69%);
+}
+.scene[data-portrait] #wall{
+  position:absolute;left:var(--qx-focus);top:var(--qx-top);transform:translateX(-50%);
+  width:min(36%,var(--qx-view));height:var(--qx-view);margin:0;mask-image:none;
+  object-fit:contain;object-position:center;
+}
+@media(max-width:680px){
+  .scene[data-portrait]{
+    --qx-focus:76%;--qx-top:var(--bar);
+    --qx-view:calc(var(--qx-hero) - clamp(82px,25vw,110px));
+  }
+  .scene[data-portrait] #wall,.scene[data-portrait]::before{width:46%}
+}
+
+@media(max-width:680px){
+  .scene[data-portrait]::after{
+    background:linear-gradient(90deg,var(--surface),transparent 59%),
+      linear-gradient(0deg,var(--surface),transparent 57%);
+  }
+}

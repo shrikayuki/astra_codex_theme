@@ -1,0 +1,25 @@
+{
+  "name": "qunxing-codex",
+  "version": "3.0.0",
+  "description": "群星 · Codex 主题、互动龙娘桌宠与本地启动台",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node tools/build.cjs",
+    "preview": "node tools/serve.cjs",
+    "test": "node tests/package.cjs && node tests/ui.cjs && node tests/room.cjs && node tests/studio.cjs && node tests/buddy.cjs && node tests/desktop.cjs",
+    "demo": "node tools/compilation.cjs",
+    "build:art": "node tools/illustrations.cjs",
+    "build:desktop": "node tools/desktop.cjs",
+    "test:poses": "node tests/poses.cjs",
+    "demo:postcard": "node tools/postcard.cjs"
+  },
+  "devDependencies": {
+    "lucide": "1.8.0",
+    "jszip": "3.10.1",
+    "sharp": "0.35.5",
+    "playwright": "1.62.1"
+  }
+}
