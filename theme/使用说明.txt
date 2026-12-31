@@ -1,18 +1,22 @@
 群星  /  QUNXING
-Codex 主题包  4.2
+Codex 主题与素材包  4.3.0
 
-先完整解压。想直接看到群星和星图，请双击 index.html。
-想让同一只群星自己做 54 个动作，请用 Windows 版群星桌宠。下载地址见下方，完整解压后双击 Qunxing.exe。
-Windows x64    https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Windows-x64.zip
-Windows ARM64  https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Windows-arm64.zip
+想直接看群星和星图，完整解压素材包，双击 index.html。要让壁纸和桌宠跟随原版 Codex，用下面的 Windows 自动陪伴包。
 
-打开后自动随机播放，每轮完整播过 54 个动作再重新打乱。右键可暂停、切换画风或关闭随机动作。若之前在 Codex 里显示了原生桌宠，在 Codex 里输入 /pet 隐藏旧桌宠即可。画风选「精绘 54」可播放全部动作。
-在 Windows 的原生聊天界面铺满月上群星壁纸
-先保存工作并完全退出 Microsoft Store 版 Codex。双击桌宠包内的 Qunxing-Codex.exe，或右键桌宠 → 用龙娘壁纸打开 Codex。选择浓度并点「启动 Codex」。系统托盘里可切换淡雅、标准、鲜明或关闭壁纸。建议搭配深色外观。
-程序使用 Electron 私有调试管道添加内置 CSS，不开放调试端口，不修改客户端文件。请勿强行结束壁纸程序，否则 Codex 也可能退出。要恢复原界面，可关闭壁纸或正常退出 Codex 后使用原快捷方式启动。项目没有代码签名，兼容性取决于客户端版本和组织策略。
-只要壁纸可以下载精简版
-Windows x64    https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Wallpaper-x64.zip
-Windows ARM64  https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Wallpaper-arm64.zip
+Windows 自动陪伴 · 一份下载包含月上群星壁纸和 54 个精绘动作
+
+按系统架构选一个。大多数 Intel 或 AMD 电脑选 x64，Windows on Arm 选 ARM64。
+Windows x64    https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.3.0/Qunxing-Windows-x64.zip
+Windows ARM64  https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.3.0/Qunxing-Windows-arm64.zip
+
+1. 完整解压到固定文件夹。首次双击 Qunxing.exe →「鲜明」→「开启自动陪伴」。想先试用可选「仅本次」。
+2. 点原来的 Codex 图标，已打开时直接切回主窗口，无需重启。Codex 在前台时，透明随窗图层铺满窗口，鼠标点击可穿透壁纸。龙娘会随机播放 54 个精绘动作。切到其他应用时两者默认收起。
+3. 点托盘里的群星图标，可查看最近一次识别 Codex、绘制壁纸和显示桌宠的状态。若仍在等待，请先放大 Codex 主窗口并切到前台。右键托盘可调整「壁纸浓度」或「召回桌宠」。
+
+「开启自动陪伴」会在当前用户的「启动」文件夹添加可见的群星快捷方式。下次登录 Windows 后群星在托盘等待，不会代开 Codex。请保留解压目录。右键托盘选「关闭自动陪伴」可移除快捷方式。「仅本次」不会添加快捷方式。
+如果已有 Codex 自带桌宠，输入 /pet 可隐藏她。右键群星 → 桌宠画风可换成「原画 · 9 幅立绘」，想切回全部动作请选「精绘 · 54 个随机动作」。
+
+可选的内嵌模式会尝试把壁纸放在聊天文字下方。请先保存工作并完全退出商店版 Codex，再右键托盘，手动选「试用内嵌壁纸（需重开 Codex）」。仅本次使用高权限的本机 Electron 私有调试管道，不开放网络端口。兼容性取决于 Codex 版本和系统策略。退出时先正常关闭 Codex，强行结束群星可能导致 Codex 一起退出。
 
 一、给 Codex 桌面版换色
 
@@ -30,7 +34,7 @@ Windows ARM64  https://github.com/shrikayuki/astra_codex_theme/releases/download
 字体优先使用系统中已有的 Segoe UI / Cascadia Mono 或 SF Pro Text / SF Mono。缺少时请在外观中选本机常用字体。
 原生主题码提供配色、字体和内置语法高亮。角色插画、独立启动台与桌宠分别使用下面的方式。
 
-二、让群星出现在桌面
+二、体验互动页或安装原生桌宠
 
 双击 qunxing.html，默认随机播放精绘的 6 套 54 个动作，每个动作都有四个独立绘制的姿势。点「原画」查看最初的 9 张插画和星光特效。可摸头、开小窗、保存贴纸，或混搭九个状态。
 需要原生九状态桌宠时，可以把 pet 内的 qunxing-star 文件夹放入下列目录。也可以把七个文件夹都装上，单独安装时保持文件夹名不变。已有同名桌宠请先备份。
@@ -80,7 +84,6 @@ CLI 的 /theme 负责代码和差异高亮。使用 /theme 重新选择原来的
 六、原画与参考
 
 wallpapers 里有 3 张宽屏星空图、7 张透明立绘，其中 moonrise.png 是月上群星，astral.png 是抱星立绘，extras 子目录另收录飞行、委屈和审查 3 张。
-独立透明桌面窗口需单独下载桌面包。主主题包的 companion.html 供宿主显示角色，直接在浏览器中打开不会自动变为置顶窗口。
 本主题根据龙娘角色参考图创作。它是独立作品，与 OpenAI、Codex 和第三方主题工具没有隶属关系。
 界面图标包含 Lucide 作品，许可文本已保留在 index.html 中。
 

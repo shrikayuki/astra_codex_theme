@@ -9,15 +9,18 @@ const {pose}=require('../pet/moves.cjs');
 const {raster,fingerprint}=require('./mochi.cjs');
 const cels=require('./cels.cjs');
 const {createHash}=require('node:crypto');
+function artData(){
+ const originals=require('./painted.cjs').assets();
+ return `const portraitURLs=${JSON.stringify(originals)};
+ const sheetURLs=${JSON.stringify(cels.assets())};`;
+}
 function runtime(includeZip=true){
  const modules=['draw','painted','model','catalog','moves','shuffle'];
  const table=modules.map(name=>JSON.stringify(name)+':function(module,require){\n'+read('pet/'+name+'.cjs')+'\n}').join(',\n');
- const originals=require('./painted.cjs').assets();
  const jszip=fs.readFileSync(require.resolve('jszip/dist/jszip.min.js'),'utf8');
  const license=fs.readFileSync(path.resolve(path.dirname(require.resolve('jszip')),'../LICENSE.markdown'),'utf8').split('GPL version 3')[0];
  return (includeZip?'/* '+license.replaceAll('*/','* /')+' */\n'+jszip+'\n':'')+
- `const portraitURLs=${JSON.stringify(originals)};
- const sheetURLs=${JSON.stringify(cels.assets())};
+ `${artData()}
  const lib={${table}};
  const memo=new Map();
  function loadModule(key){
@@ -67,4 +70,4 @@ if(require.main===module)buildRoom().then(html=>{
  fs.mkdirSync(path.join(root,'dist/site'),{recursive:true});
  fs.writeFileSync(path.join(root,'dist/site/qunxing.html'),html);console.log('Built qunxing.html',html.length);
 }).catch(e=>{console.error(e);process.exitCode=1});
-module.exports={buildRoom,runtime};
+module.exports={buildRoom,runtime,artData};

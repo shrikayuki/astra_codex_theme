@@ -16,18 +16,13 @@ function workArea(display) {
 function options(saved = {}) {
   if (!saved || typeof saved !== 'object') saved = {};
   const x = whole(saved.x, null), y = whole(saved.y, null);
-  // v4.1 wrote "dark" even if the user never touched the portrait menu.
-  // Migrate that old default once. Preserve new explicit choices on reload.
-  const valid = ['off','light','dark','bright'].includes(saved.backdrop);
-  const oldDefault = saved.backdrop==='dark' && saved.backdropVersion!==2;
   return {
     x, y,
     edge: edges.includes(saved.edge) ? saved.edge : 'none',
     size: scales.includes(saved.size) ? saved.size : 100,
     top: saved.top !== false, sound: saved.sound === true, bubbles: saved.bubbles !== false,
     snap: saved.snap !== false, pause: saved.pause === true, painted: saved.painted === true,
-    shuffle: saved.shuffle !== false,
-    backdropVersion:2, backdrop: valid && !oldDefault ? saved.backdrop : 'off'
+    shuffle: saved.shuffle !== false
   };
 }
 

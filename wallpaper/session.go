@@ -5,11 +5,14 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"strings"
 	"time"
 )
 
 // Keep only the identifying fields needed to apply the bundled stylesheet.
-// Ignore titles in page metadata. Never fetch nodes, scripts, traffic or storage.
+// Ignore titles and content. Only ask for the document's numeric root,
+// the matching chat container and its computed style. No execution, network
+// inspection, document text, storage access or external page attachment.
 type targetInfo struct {
 	TargetID string
 	Type     string
@@ -27,6 +30,9 @@ type event struct {
 	}
 	Result struct {
 		SessionID, StyleSheetID string
+		Root                    struct{ NodeID int }
+		NodeID                  int
+		ComputedStyle           []struct{ Name, Value string }
 		FrameTree               struct{ Frame frame }
 	}
 }
@@ -38,6 +44,8 @@ type page struct {
 	next                                        string
 	ready                                       bool
 	retry                                       int
+	root, node                                  int
+	verifyAt, deadline                          time.Time
 }
 type player struct {
 	out    io.Writer
@@ -45,6 +53,57 @@ type player struct {
 	pages  map[string]*page
 	serial int
 	level  string
+}
+
+func chatSelector() string {
+	_, tail, ok := strings.Cut(template, "/* QX_CHAT_SELECTOR */")
+	if !ok {
+		return ""
+	}
+	selector, _, ok := strings.Cut(strings.TrimSpace(tail), " {")
+	if !ok || strings.ContainsAny(selector, "\n{}") {
+		return ""
+	}
+	return selector
+}
+
+func matchesStyle(m event) bool {
+	image, cover := false, false
+	for _, prop := range m.Result.ComputedStyle {
+		switch prop.Name {
+		case "display":
+			if prop.Value == "none" {
+				return false
+			}
+		case "visibility":
+			if prop.Value != "visible" {
+				return false
+			}
+		case "opacity":
+			if prop.Value == "0" {
+				return false
+			}
+		case "width", "height":
+			if prop.Value == "0px" {
+				return false
+			}
+		case "background-image":
+			image = strings.Contains(prop.Value, imageURL)
+		case "background-size":
+			cover = strings.Contains(prop.Value, "cover")
+		}
+	}
+	return image && cover
+}
+
+func (p *player) retryCheck(t *page) {
+	t.wait = 0
+	if !time.Now().Before(t.deadline) {
+		t.verifyAt = time.Time{}
+		p.report("没有匹配到聊天壁纸，改用随窗模式")
+		return
+	}
+	t.verifyAt = time.Now().Add(800 * time.Millisecond)
 }
 
 // The only operations available over the private pipe. No script execution,
@@ -62,6 +121,21 @@ func (p *player) send(t *page, step string) {
 		if session == "" {
 			return
 		}
+	case "DOM.getDocument":
+		if session == "" {
+			return
+		}
+		params = map[string]any{"depth": 0, "pierce": false}
+	case "DOM.querySelector":
+		if t.root <= 0 || session == "" {
+			return
+		}
+		params = map[string]any{"nodeId": t.root, "selector": chatSelector()}
+	case "CSS.getComputedStyleForNode":
+		if t.node <= 0 || session == "" {
+			return
+		}
+		params = map[string]any{"nodeId": t.node}
 	case "CSS.createStyleSheet":
 		if t.frame == "" || session == "" {
 			return
@@ -71,6 +145,7 @@ func (p *player) send(t *page, step string) {
 		if t.sheet == "" || session == "" {
 			return
 		}
+		t.verifyAt = time.Time{}
 		t.sending = p.level
 		params = map[string]any{"styleSheetId": t.sheet, "text": cssFor(t.sending)}
 	default:
@@ -146,6 +221,14 @@ func (p *player) start(t *page) {
 
 func (p *player) failed(t *page) {
 	t.wait = 0
+	if t.next == "DOM.getDocument" || t.next == "DOM.querySelector" || t.next == "CSS.getComputedStyleForNode" {
+		if p.level != t.applied {
+			p.refresh(t)
+		} else {
+			p.retryCheck(t)
+		}
+		return
+	}
 	t.retry++
 	if t.retry <= 2 {
 		if t.next == "CSS.setStyleSheetText" && t.sheet != "" {
@@ -171,6 +254,10 @@ func (p *player) receive(m event) {
 				continue
 			}
 			t.wait = 0
+			if (t.next == "DOM.getDocument" || t.next == "DOM.querySelector" || t.next == "CSS.getComputedStyleForNode") && p.level != t.applied {
+				p.refresh(t)
+				return
+			}
 			if m.Error != nil {
 				p.failed(t)
 				return
@@ -207,12 +294,38 @@ func (p *player) receive(m event) {
 			case "CSS.setStyleSheetText":
 				t.retry = 0
 				t.applied = t.sending
+				if t.applied != p.level {
+					p.refresh(t)
+					return
+				}
 				if t.applied == "off" {
 					p.report("壁纸已关闭")
-				} else {
-					p.report("已加载 · " + map[string]string{"standard": "标准", "bright": "鲜明", "light": "淡雅"}[t.applied])
+					return
 				}
-				p.refresh(t)
+				p.report("正在核对聊天区样式…")
+				t.deadline = time.Now().Add(12 * time.Second)
+				p.send(t, "DOM.getDocument")
+			case "DOM.getDocument":
+				t.root = m.Result.Root.NodeID
+				if t.root <= 0 || chatSelector() == "" {
+					p.retryCheck(t)
+					return
+				}
+				p.send(t, "DOM.querySelector")
+			case "DOM.querySelector":
+				t.node = m.Result.NodeID
+				if t.node <= 0 {
+					p.retryCheck(t)
+					return
+				}
+				p.send(t, "CSS.getComputedStyleForNode")
+			case "CSS.getComputedStyleForNode":
+				if !matchesStyle(m) {
+					p.retryCheck(t)
+					return
+				}
+				t.verifyAt = time.Time{}
+				p.report("已核对内嵌样式 · " + map[string]string{"standard": "标准", "bright": "鲜明", "light": "淡雅"}[t.applied])
 			}
 			return
 		}
@@ -248,6 +361,7 @@ func (p *player) receive(m event) {
 			}
 			// Responses from the previous document must not affect the new one.
 			t.frame, t.applied, t.sheet, t.wait, t.retry = "", "", "", 0, 0
+			t.verifyAt = time.Time{}
 			if mainPage(f.URL) && f.ID != "" {
 				t.frame = f.ID
 				p.refresh(t)
@@ -329,6 +443,10 @@ func manage(reader io.Reader, writer io.Writer, done <-chan struct{}, levels <-c
 				initial = time.Time{}
 			}
 			for _, t := range p.pages {
+				if t.wait == 0 && !t.verifyAt.IsZero() && now.After(t.verifyAt) {
+					t.verifyAt = time.Time{}
+					p.send(t, "DOM.getDocument")
+				}
 				if t.wait != 0 && now.Sub(t.since) > 12*time.Second {
 					p.failed(t)
 				}

@@ -5,8 +5,6 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { options, workArea, geometry, resize, snap, pointer, accept, scales } = require('./geometry.cjs');
 const { watcher } = require('./relay.cjs');
-const { createBackdrop } = require('./backdrop.cjs');
-const { createWallpaper } = require('./wallpaper.cjs');
 
 const scheme = 'qunxing';
 const origin = scheme + '://local/companion.html';
@@ -59,16 +57,6 @@ function start() {
   let cfg;
   try { cfg = options(JSON.parse(fs.readFileSync(prefFile, 'utf8'))); }
   catch { cfg = options(); }
-  const backdrop = createBackdrop({file:resource('Qunxing-Backdrop.exe')});
-  const wallpaper = bundled && app.isPackaged ? createWallpaper({
-    onLaunch:() => {
-      backdrop?.set('off');
-      cfg.backdrop='off';
-      remember();
-    },
-    onError:() => require('electron').dialog.showErrorBox('群星 · Codex 壁纸',
-      '无法打开 Qunxing-Codex.exe。请把同一个 Windows 便携包完整解压到新目录，再试一次。')
-  }) : null;
   function remember() {
     if (!active()) return;
     const {x,y} = win.getBounds();
@@ -213,10 +201,6 @@ function start() {
         cfg.shuffle=!cfg.shuffle;send('shuffle',cfg.shuffle);remember();
       }},
       {label:'播放动作',submenu:actions},
-      ...(wallpaper ? [wallpaper.menu()] : []),
-      ...(backdrop && !wallpaper?.running() ? [backdrop.menu(cfg.backdrop,level=>{
-        cfg.backdrop=level;remember();
-      })] : []),
       ...(process.platform==='win32' ? [
         {label:'复制 Codex 配色',submenu:themes.map(({name,variant,code})=>({
           label:name+' · '+(variant==='light'?'浅色':'深色'),
@@ -283,7 +267,6 @@ function start() {
   const ticks = [];
   web.once('did-finish-load',() => {
     ready = true;
-    backdrop?.set(cfg.backdrop);
     send('art',cfg.painted);send('shuffle',cfg.shuffle);
     send('edge',cfg.edge);send('sound',cfg.sound);send('pause',cfg.pause);send('bubbles',cfg.bubbles);
     show();
@@ -322,7 +305,6 @@ function start() {
   screen.on('display-removed',adapt);
   screen.on('display-metrics-changed',adapt);
   app.once('before-quit',() => {
-    backdrop?.dispose();
     for (const timer of ticks) clearInterval(timer);
     if (tray && !tray.isDestroyed()) tray.destroy();
   });

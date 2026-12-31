@@ -3,15 +3,14 @@ package main
 import "unsafe"
 
 var (
-	gdi          = systemLibrary("gdi32.dll")
-	createDC     = gdi.NewProc("CreateCompatibleDC")
-	createBitmap = gdi.NewProc("CreateDIBSection")
-	selectBitmap = gdi.NewProc("SelectObject")
-	deleteBitmap = gdi.NewProc("DeleteObject")
-	deleteDC     = gdi.NewProc("DeleteDC")
-	updateLayer  = user.NewProc("UpdateLayeredWindow")
-	setPosition  = user.NewProc("SetWindowPos")
-	hideWindow   = user.NewProc("ShowWindow")
+	createDC     = uiGDI.NewProc("CreateCompatibleDC")
+	createBitmap = uiGDI.NewProc("CreateDIBSection")
+	selectBitmap = uiGDI.NewProc("SelectObject")
+	deleteBitmap = uiGDI.NewProc("DeleteObject")
+	deleteDC     = uiGDI.NewProc("DeleteDC")
+	updateLayer  = uiUser.NewProc("UpdateLayeredWindow")
+	setPosition  = uiUser.NewProc("SetWindowPos")
+	hideWindow   = uiUser.NewProc("ShowWindow")
 )
 
 type point struct{ x, y int32 }
@@ -28,6 +27,7 @@ type dibInfo struct {
 type surface struct {
 	dc, bitmap, original uintptr
 	w, h                 int
+	data                 []byte // DIB storage, valid until close()
 }
 
 func (s *surface) close() {
@@ -43,7 +43,12 @@ func (s *surface) close() {
 	*s = surface{}
 }
 
-func (s *surface) resize(art []pixels, w, h int) bool {
+// Both the background and the pet use a single top-down premultiplied DIB.
+// Only size changes allocate a new bitmap.
+func (s *surface) allocate(w, h int) bool {
+	if w <= 0 || h <= 0 || w > 16384 || h > 16384 || w*h > 36000000 {
+		return false
+	}
 	if s.w == w && s.h == h {
 		return true
 	}
@@ -65,8 +70,19 @@ func (s *surface) resize(art []pixels, w, h int) bool {
 		return false
 	}
 	s.original = old
-	scale(art, w, h, unsafe.Slice((*byte)(ptr), w*h*4))
+	s.data = unsafe.Slice((*byte)(ptr), w*h*4)
 	s.w, s.h = w, h
+	return true
+}
+
+func (s *surface) resize(art pixels, w, h int) bool {
+	if s.w == w && s.h == h && s.data != nil {
+		return true
+	}
+	if !s.allocate(w, h) {
+		return false
+	}
+	renderSky(art, w, h, s.data)
 	return true
 }
 
@@ -82,8 +98,8 @@ func (s *surface) paint(hwnd uintptr, b box, alpha byte) bool {
 
 type overlay struct {
 	hwnd    uintptr
-	art     []pixels
-	target  tracker
+	art     pixels
+	target  uintptr
 	canvas  surface
 	shown   bool
 	last    box
@@ -91,11 +107,14 @@ type overlay struct {
 }
 
 func (o *overlay) hide() {
-	if o.shown {
-		const swHide = 0
-		hideWindow.Call(o.hwnd, swHide)
-		o.shown = false
+	// Remove the entire topmost window on loss of focus. Do not leave an
+	// invisible or stale, screen-sized surface over the next app. Keep only
+	// the cached pixels so restoring the same size is immediate.
+	if o.hwnd != 0 {
+		uiUser.NewProc("DestroyWindow").Call(o.hwnd)
+		o.hwnd = 0
 	}
+	o.target, o.shown = 0, false
 }
 
 func (o *overlay) show(target uintptr, b box, alpha byte) bool {
@@ -107,7 +126,7 @@ func (o *overlay) show(target uintptr, b box, alpha byte) bool {
 		noOwnerZOrder = 0x0200
 		topmost       = ^uintptr(0)
 	)
-	if o.shown && o.last == b && o.opacity == alpha {
+	if o.shown && o.target == target && o.last == b && o.opacity == alpha {
 		return true
 	}
 	repaint := !o.shown || o.opacity != alpha || o.last.w != b.w || o.last.h != b.h
@@ -118,12 +137,18 @@ func (o *overlay) show(target uintptr, b box, alpha byte) bool {
 	if foreground() != target {
 		return false
 	}
+	if o.hwnd == 0 {
+		o.hwnd = newWindow()
+		if o.hwnd == 0 {
+			return false
+		}
+	}
 	if repaint && !o.canvas.paint(o.hwnd, b, alpha) {
 		return false
 	}
-	if !o.shown || !repaint {
+	if !o.shown || o.target != target || !repaint {
 		flags := uintptr(noSize | noActivate | noOwnerZOrder)
-		if o.shown {
+		if o.shown && o.target == target {
 			flags |= noZOrder
 		} else {
 			flags |= showWindow
@@ -133,20 +158,7 @@ func (o *overlay) show(target uintptr, b box, alpha byte) bool {
 			return false
 		}
 	}
+	o.target = target
 	o.shown, o.last, o.opacity = true, b, alpha
 	return true
-}
-
-func (o *overlay) tick(m mode) uintptr {
-	if m == off {
-		o.hide()
-		o.target = tracker{}
-		return 750 // no foreground queries while off
-	}
-	target, b, ok := o.target.target(o.art[0])
-	if !ok || !o.show(target, b, m.alpha()) {
-		o.hide()
-		return 175
-	}
-	return 40
 }

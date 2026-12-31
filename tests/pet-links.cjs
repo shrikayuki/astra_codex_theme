@@ -14,6 +14,7 @@ const dist=path.join(root,'dist');
 const site=path.join(dist,'site');
 const screenshots=path.join(root,'test-results','pet-links');
 const release='https://github.com/shrikayuki/astra_codex_theme/releases/download/v'+require('../package.json').version+'/';
+const nativeRelease='https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/';
 const ids=['star','hug','sweet','momo','dream','orbit','art','mix'].map(key=>'qunxing-'+key);
 const labels=packs.flatMap(p=>p.actions);
 const mix={id:'qunxing-mix',actions:suggested.map(i=>labels[i])};
@@ -145,8 +146,8 @@ async function main(){
       assert.equal(deep.host,'pets');
       assert.equal(deep.pathname,'/install');
       assert.equal(deep.hash,'');
-      assert.deepEqual([...deep.searchParams],[['name',pet.name],['imageUrl',release+pet.id+'.webp']]);
-      assert.equal(await activate(card.locator('.download')),release+zipName(pet.id));
+      assert.deepEqual([...deep.searchParams],[['name',pet.name],['imageUrl',nativeRelease+pet.id+'.webp']]);
+      assert.equal(await activate(card.locator('.download')),nativeRelease+zipName(pet.id));
     }
     assert.equal(await activate(page.locator('.theme a')),'codex://settings');
     await page.locator('#copy-theme').click();

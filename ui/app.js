@@ -264,7 +264,7 @@ function palette(){
     <div class="color-chips">${chips.map(([label,hex])=>`<button data-color="${hex}" title="复制 ${hex}"><span style="background:${hex}"></span><small>${label}</small><code>${hex}</code></button>`).join('')}</div>
     <div class="split-title"><h3>导入桌面配色</h3>${osSelect()}</div>
     ${nativeGuide()}
-    <p class="small">原生主题码包含配色、字体和代码高亮。想让月上群星铺满 Codex 聊天界面，请在「壁纸画廊」下载 Windows 聊天壁纸。</p>
+    <p class="small">原生主题码包含配色、字体和代码高亮。要让龙娘壁纸和桌宠随 Codex 出现，请在「壁纸画廊」下载 Windows 自动陪伴包。</p>
     ${nativeButtons()}`);
 }
 let galleryOffset=0,expandedArt=0;
@@ -289,10 +289,10 @@ function gallery(){
     .sort((a,b)=>Number(art[b].id==='moonrise')-Number(art[a].id==='moonrise'))
     .map(idx=>photo(art[idx],idx)).join('');
   show('gallery','壁纸画廊','Images',`
+    ${desktopPack()}
     <div id="user-wallpaper"></div>
     <div class="split-title"><h3>星海壁纸</h3><small>原尺寸 PNG</small></div>
     <div class="gallery wide-gallery">${group(false)}</div>
-    ${wallpaperPack()}
     <div class="split-title"><h3>舰长立绘</h3><small>透明 PNG · 点击爪印预览桌宠</small></div>
     <div class="gallery portrait-gallery">${group(true)}</div>
     <p class="small">立绘设为背景时会配上星空。下载的 PNG 保留原始尺寸和透明区域。</p>`);
@@ -354,15 +354,16 @@ function petPath(){
   const base=platform==='Windows'?'%USERPROFILE%\\.codex\\pets\\':'~/.codex/pets/';
   return base+currentPack().id;
 }
-function wallpaperPack(){
-  return `<div class="guide-entry qx-wallpaper"><b>月上群星 · Codex 原生聊天壁纸</b>
-    <p>先完全退出 Windows 商店版 Codex。解压后打开 Qunxing-Codex.exe，选择浓度，再点「启动 Codex」。使用本地调试管道，运行中请勿强制结束壁纸程序。</p>
-    <div class="buttons">${['x64','arm64'].map(arch=>`<a class="sub-btn" rel="noopener noreferrer" target="_blank" href="${KIT.release}/Qunxing-Wallpaper-${arch}.zip">${i('Download')}壁纸 ${arch==='x64'?'x64':'ARM64'}</a>`).join('')}</div></div>`;
-}
 function desktopPack(){
-  return `<div class="guide-entry qx-roaming"><b>一只群星 · 随机播放 54 个动作</b>
-    <p>桌宠版已含聊天壁纸。解压后双击 Qunxing.exe 启动桌宠，右键可选「用龙娘壁纸打开 Codex」。输入 <code>/pet</code> 可隐藏原来的内置桌宠。</p>
-    <div class="buttons">${['x64','arm64'].map(arch=>`<a class="sub-btn" rel="noopener noreferrer" target="_blank" href="${KIT.release}/Qunxing-Windows-${arch}.zip">${i('Download')}Windows ${arch==='x64'?'x64':'ARM64'}</a>`).join('')}</div></div>`;
+  return `<div class="guide-entry qx-roaming"><b>Windows 自动陪伴 · 月上群星</b>
+    <p>解压到固定文件夹，双击 <code>Qunxing.exe</code> →「鲜明」→「开启自动陪伴」。</p>
+    <p>照常打开原版 Codex 或切回原窗口，无需重启。Codex 在前台时，透明随窗图层会铺满窗口，鼠标点击可穿透壁纸。龙娘会随机播放 54 个精绘动作。</p>
+    <div class="buttons">${['x64','arm64'].map(arch=>`<a class="sub-btn" rel="noopener noreferrer" target="_blank" href="${KIT.release}/Qunxing-Windows-${arch}.zip">${i('Download')}Windows ${arch==='x64'?'x64':'ARM64'}</a>`).join('')}</div>
+    <details><summary>登录启动、显示状态与内嵌模式</summary>
+      <p>开启后，当前用户的「启动」文件夹会出现群星快捷方式。下次登录时群星在托盘等待，不会代开 Codex。只想试用可选「仅本次」。</p>
+      <p>左键点托盘图标查看最近的显示状态。右键可选「召回桌宠」。选择「关闭自动陪伴」会移除快捷方式。输入 <code>/pet</code> 可隐藏 Codex 自带桌宠。</p>
+      <p>想把图放在文字下方，可先保存工作并完全退出商店版 Codex，再手动选「试用内嵌壁纸（需重开 Codex）」。此模式仅本次使用高权限的本机 Electron 私有调试管道，请勿强行结束群星。</p>
+    </details></div>`;
 }
 function petPanel(){
   const pack=currentPack();
@@ -376,7 +377,7 @@ function petPanel(){
     </div>
     <div class="track-grid">${pack.actions.map(([name],idx)=>`<button data-track="${idx}" title="${tracks[idx][0]}" aria-pressed="${idx===trackIndex}">${name}</button>`).join('')}</div>
     <div class="end pack-links">${btn('安装说明','CircleHelp','data-guide="pet"')}${packButtons()}</div>
-    <p class="small">启动台里的龙娘会自动随机播放所有精绘动作。上方展示的是 Codex 原生桌宠，每套有 9 个状态。</p>
+    <p class="small">上方是 Codex 原生桌宠，每套有 9 个状态。在 Windows 上想让一只龙娘随机播放 54 个精绘动作，请点「安装说明」下载自动陪伴包。</p>
     <div class="split-title"><h3>添加到 Codex</h3>${osSelect()}</div>
     <p>把 <code>${pack.id}</code> 文件夹放到 <code>pets</code> 里。在 <b>设置 → 桌宠（Pets）</b> 刷新并选「${display}」，输入 <code>/pet</code> 显示她。</p>
     <div class="path-sample"><code>${splitPath(petPath())}</code><button data-action="copy-path" class="icon-btn" aria-label="复制桌宠路径">${i('Copy')}</button></div>`);
@@ -407,9 +408,9 @@ function guide(){
       <h3>使用 Codex 自带的外观设置</h3>
       <p>可以先分享或导出原来的配色，方便恢复。选择本机系统和喜欢的主题，字体会随系统调整。</p>
       ${pickers()}${nativeGuide()}${nativeButtons()}
-      <p class="small">导入只替换对应模式的外观。若当前版本没有「导入」，请在外观里手动填写配色页的颜色值。插画和桌宠请分别查看对应标签。</p>`,
+      <p class="small">导入只替换对应模式的外观。若当前版本没有「导入」，请在外观里手动填写配色页的颜色值。Windows 自动陪伴包同时包含壁纸和桌宠，见「立绘皮肤」。</p>`,
     skin:`
-      ${wallpaperPack()}
+      ${desktopPack()}
       <h3>导入第三方主题管理器</h3>
       <p>下面是两个第三方主题管理器的素材包。任选与你现有工具匹配的格式，不需要同时安装。没有这些工具时可以直接用本地启动台欣赏完整画面。</p>
       <div class="guide-entry"><b>Codex Skin Switcher</b><p>在主题库中选「导入主题包」，选择下方 ZIP，再选「应用」。包内含横幅、背景、立绘和预览。</p>
@@ -420,7 +421,7 @@ function guide(){
     pet:`
       ${desktopPack()}
       <h3>添加九状态原生桌宠</h3>
-      <ol><li>${offline?'打开完整包的 pet 文件夹。':'解压后打开 pet 文件夹。单套包解压后直接得到角色目录。'}</li>
+      <ol><li>${offline?'打开素材包的 pet 文件夹。':'解压后打开 pet 文件夹。单套包解压后直接得到角色目录。'}</li>
       <li>把喜欢的角色文件夹（例如 <code>${currentPack().id}</code>）放到 <code>${petDir}pets</code> 里。若设置了 <code>CODEX_HOME</code>，请使用该位置的 pets 目录。已有同名目录时先备份。</li>
       <li>最终应有 <code>${petPath()}</code>，其中直接包含 <code>pet.json</code> 和 <code>spritesheet.webp</code>。</li>
       <li>在桌面端的 <b>设置 → 桌宠（Pets）</b> 中刷新，选择对应版本的群星。输入 <code>/pet</code> 即可显示或隐藏。若没有该功能，请确认应用版本和工作区设置。</li></ol>
@@ -429,15 +430,15 @@ function guide(){
       <h3>Codex CLI 语法主题</h3>
       <ol><li>从终端包的 <code>themes</code> 中复制喜欢的 .tmTheme 文件到 <code>${petDir}themes</code>。自定义了 <code>CODEX_HOME</code> 时，请使用该目录里的 themes。</li>
       <li>重开 Codex CLI，输入 <code>/theme</code> 并选择 <code>qunxing-${theme.id}</code>。</li>
-      <li>语法主题控制代码和差异显示。终端背景可选用壁纸画廊的「静默星环」。完整包还附 Windows Terminal 配色和 iTerm2 色板。</li></ol>
+      <li>语法主题控制代码和差异显示。终端背景可选用壁纸画廊的「静默星环」。素材包还附 Windows Terminal 配色和 iTerm2 色板。</li></ol>
       <div class="end">${download('terminal/themes/qunxing-'+theme.id+'.tmTheme','保存'+theme.name,'sub-btn')}${offline?'':download('Qunxing-CLI.zip','下载终端包','primary')}</div>`,
     home:`
       <h3>离线使用启动台</h3>
-      <p>把完整包解压到本机，保留目录结构，双击 <code>index.html</code>。在启动台中可以切换背景、试配色、选择指令、整理草稿。</p>
+      <p>把素材包解压到本机，保留目录结构，双击 <code>index.html</code>。在启动台中可以切换背景、试配色、选择指令、整理草稿。</p>
       <p>在「光影设置」调整壁纸亮度和玻璃质感。进入「壁纸画廊」可导入本地图片或静音循环视频。点输入框下方的计时器，选择时长即可专注。</p>
       <p>填写任务后点上箭头，或按 <kbd>${isMac?'⌘':'Ctrl'} + Enter</kbd>，通过 <code>codex://</code> 链接把内容预填到桌面端。请在桌面端确认并发送。遇到浏览器限制时直接复制任务。</p>
       <p>点书签保存的草稿与外观偏好只写入本机浏览器。请避免在任务中粘贴密钥等机密信息。启动台不会连接项目仓库，也不会替你执行指令。</p>
-      <p class="small">这里的布局和快捷指令属于独立启动台。原生主题码改变配色和字体，桌宠与立绘需单独添加。</p>`
+      <p class="small">这里的布局和快捷指令属于独立启动台。在 Windows 上，壁纸和桌宠可通过「立绘皮肤」里的自动陪伴包一起启用。</p>`
   };
   const body=content[guideTab];
   show('guide','安装指南','CircleHelp',`
@@ -461,16 +462,15 @@ function downloadPanel(){
   show('download','获取主题','Download',`
     <div class="pack-banner">
       <div><span class="caption">QUNXING</span><h3>群星</h3><p><span>${colors.length} 套配色 · ${art.length} 幅画</span><span>${packs.length} 套精绘${petArt?' · 1 套原画':''}</span></p></div>
-      ${offline?btn('安装指南','BookOpen','data-open="guide"','primary'):download('Qunxing-Codex.zip','下载完整包','primary')}
+      ${offline?btn('安装指南','BookOpen','data-open="guide"','primary'):download('Qunxing-Codex.zip','下载素材包','primary')}
     </div>
-    ${wallpaperPack()}
     ${desktopPack()}
     <div class="qx-featured">${featuredPack(false)}${petArt?featuredPack(true):''}</div>
     <div class="split-title"><h3>原生主题码</h3>${osSelect()}</div>
     ${pickers()}
     ${nativeGuide()}
     ${nativeButtons()}
-    <p class="small">主题码用于字体和颜色。立绘、桌宠和独立启动台另附在完整包中。</p>
+    <p class="small">素材包包含独立启动台、原生桌宠、主题码和插画。想让群星随 Codex 自动出现，请选上方 Windows 版。</p>
     <div class="get-links">
       <button data-guide="skin">${i('Images')}立绘皮肤${i('ChevronRight')}</button>
       <button data-open="pet">${i('PawPrint')}群星桌宠${i('ChevronRight')}</button>

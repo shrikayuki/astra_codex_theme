@@ -109,6 +109,18 @@ async function main(){
   for(const [file,body] of Object.entries(files))write(file,body);
   files['qunxing.html']=localRoom;
   files['index.html']=ui['index.html'].replace('<html lang=', '<html data-local-kit lang=');
+  // The desktop host still needs its self-contained page. In the complete
+  // offline bundle, share the two pages' 63 image tables as one local script.
+  delete files['companion.html'];
+  const drawings = require('./room.cjs').artData();
+  files['media/illustrations.js'] = drawings;
+  write('media/illustrations.js',drawings);
+  for(const name of ['index.html','qunxing.html']){
+    if(!files[name].includes(drawings))throw Error('No illustration tables in '+name);
+    files[name]=files[name].replace(drawings,'/* shared illustrations */')
+      .replace("script-src 'unsafe-inline';","script-src 'self' 'unsafe-inline';")
+      .replace('<script>','<script src="media/illustrations.js"></script><script>');
+  }
   write('Qunxing-Codex.zip',await zip(files,'Qunxing/'));
 
   write('Qunxing-CLI.zip',await zip({...terminal,'README.txt':files['README.txt']},'terminal/'));

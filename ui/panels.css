@@ -114,8 +114,11 @@ input::placeholder,textarea::placeholder{color:var(--subtle)}
 .guide-foot .sub-btn{font-size:13px}
 dialog[data-sheet=gallery]{width:min(862px,calc(100% - 40px))}
 dialog[data-sheet=gallery] .split-title small,.photo-links small{font-size:12px;color:var(--muted)}
-.qx-roaming,.qx-wallpaper{margin-block:16px}
-.qx-roaming .buttons,.qx-wallpaper .buttons{display:flex;gap:8px;flex-wrap:wrap}
+.qx-roaming{margin-block:16px}
+.qx-roaming .buttons{display:flex;gap:8px;flex-wrap:wrap}
+.qx-roaming details{margin-top:12px}
+.qx-roaming summary{cursor:pointer;color:var(--accent);font-size:13px;line-height:1.6}
+.qx-roaming details p:last-child{margin-bottom:0}
 .wide-gallery .photo[data-art=moonrise]{grid-column:1/-1}
 .wide-gallery .photo[data-art=moonrise] .photo-art{background:#050a1d}
 .gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}

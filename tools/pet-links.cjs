@@ -14,6 +14,9 @@ const root=path.resolve(__dirname,'..');
 const dest=path.join(root,'dist');
 const site=path.join(dest,'site');
 const release=`https://github.com/shrikayuki/astra_codex_theme/releases/download/v${version}`;
+// The immutable seven native atlases and the recommended mix are unchanged.
+// Reuse their existing public files instead of publishing 16 more duplicates.
+const nativeRelease=release.slice(0,release.lastIndexOf('/'))+'/v4.2.0';
 const output=path.join(dest,'Qunxing-Pets.html');
 const choices=[
   ['star', [3,2],'190,159,255'],
@@ -56,9 +59,9 @@ async function card([key,rows,color],zip){
     const data=webp(await preview(bytes,row));
     return `<img ${i?'hidden ':''}alt="" data-label="${label}" data-row="${row}" data-times="${times.join(',')}" style="width:${100*times.length}%" src="${data}">`;
   }));
-  const url=`${release}/${id}.webp`;
+  const url=`${nativeRelease}/${id}.webp`;
   const install=`codex://pets/install?name=${encodeURIComponent(info.displayName)}&amp;imageUrl=${encodeURIComponent(url)}`;
-  const download=`${release}/${pack===mixed?'Qunxing-Mix':id}.zip`;
+  const download=`${nativeRelease}/${pack===mixed?'Qunxing-Mix':id}.zip`;
   const name=escapeText(pack.name);
   return `<article id="${id}" style="--tint:${color}">
     <button class="preview" type="button" title="点一下换动作" aria-label="${name}，换动作">

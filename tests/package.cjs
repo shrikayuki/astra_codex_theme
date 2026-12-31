@@ -143,10 +143,17 @@ function colorTest(){
 async function run(){
   colorTest();
   const bundle=await reopen(load('Qunxing-Codex.zip'),'Qunxing');
+  assert(!('companion.html' in bundle),'internal host page duplicated in the user-facing kit');
+  const embedded=page=>page.toString()
+    .replace('<script src="media/illustrations.js"></script>','')
+    .replace("script-src 'self' 'unsafe-inline';","script-src 'unsafe-inline';")
+    .replace('/* shared illustrations */',()=>bundle['media/illustrations.js'].toString());
+  assert.equal((bundle['media/illustrations.js'].toString().match(/data:image\/webp;base64,/g)||[]).length,63);
   for(const [file,bytes] of Object.entries(bundle)){
     if(['index.html','qunxing.html'].includes(file)){
       assert(bytes.toString().includes('<html data-local-kit'));
-      assert.equal(bytes.toString().replace('<html data-local-kit','<html'),load(file).toString());
+      assert(bytes.length<3*1024*1024,'Repeated image data in '+file);
+      assert(embedded(bytes).replace('<html data-local-kit','<html')===load(file).toString(),file+' did not round-trip');
     }else assert(bytes.equals(load(file)),file+' differs');
   }
   assert.equal(Object.keys(bundle).filter(p=>p.startsWith('theme/')).length,8);
@@ -183,7 +190,7 @@ for f in files:
   await skins();
   const moe=await reopen(load('Qunxing-Moe.zip'),'Qunxing');
   assert.equal(Object.keys(moe).length,17);
-  assert.equal(moe['qunxing.html'].toString(),bundle['qunxing.html'].toString());
+  assert(moe['qunxing.html'].toString()===embedded(bundle['qunxing.html']),'Standalone room differs from offline room');
   assert(moe['README.txt'].equals(bundle['pet/README.txt']));
   assert(moe['captain.png'].equals(fs.readFileSync(path.resolve(root,'../../artwork/captain.png'))));
   assert((await sharp(moe['captain.png']).metadata()).hasAlpha);

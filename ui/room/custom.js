@@ -89,7 +89,7 @@ function setupMixer($,$$,preview,toast){
     const ctx=canvas.getContext('2d',{alpha:true});
     const tile=document.createElement('canvas');tile.width=576;tile.height=624;tile.dataset.clean='true';
     let render;
-    try{render=createSurface(document,tile)}catch{}
+    try{render=createSurface(tile)}catch{}
     ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
     // Resample each action at the receiving row's supported frame count.
     for(let row=0;row<9;row++){

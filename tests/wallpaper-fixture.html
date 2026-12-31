@@ -18,11 +18,22 @@ article{padding:13px 17px;line-height:1.9;font-size:16px}article p{margin:0 0 12
 article[data-message-author-role="user"]{margin-left:auto;width:fit-content;max-width:84%;border:1px solid var(--line);font-size:15px;background-color:var(--surface)}
 pre{font:15px/1.7 'DejaVu Sans Mono',monospace;background:var(--surface);border-radius:10px;padding:13px 19px;border:1px solid var(--line);white-space:pre-wrap}
 em{font-style:normal;color:var(--accent)}code{font:14px monospace;color:var(--accent)}
-footer{padding:15px 0 18px}footer>small{display:block;color:var(--muted);margin:9px 12px 0;font-size:12px}.composer-surface-chrome{border:1px solid var(--line);border-radius:19px;padding:14px 16px;background:var(--surface)}
+footer{padding:15px 0 18px}footer>small{display:block;color:var(--muted);margin:9px 12px 0;font-size:12px}.composer-surface-chrome,.chat-input{border:1px solid var(--line);border-radius:19px;padding:14px 16px;background:var(--surface)}
 textarea{resize:none;border:none;background:transparent;width:100%;font:16px/1.55 system-ui;color:inherit;outline:none}textarea::placeholder{color:var(--muted)}
 nav{display:flex;align-items:center;gap:13px;color:var(--muted);font-size:13px}nav b{border-radius:50%;background:var(--accent);font:21px/32px system-ui;width:32px;text-align:center;color:var(--side);margin-left:auto}
 .welcome section{flex:0 0 auto;overflow:visible;text-align:center;padding:0}.welcome header{margin-bottom:auto}.welcome footer{margin-bottom:auto}h1{font-weight:550;font-size:31px}
 @media(max-width:960px){aside{display:none}}@media(max-height:820px){section{padding-top:20px}section>small{margin-top:15px}article{font-size:15px;line-height:1.6}}
+/* The alternate layout deliberately covers the entire chat with several
+   opaque layers. A stylesheet can load successfully and still be invisible. */
+[data-layout="current"],.app-shell-main-content-frame,.thread-scroll-container,.h-full.w-full{
+  min-width:0;min-height:0;flex:1;display:flex;flex-direction:column;background:var(--color-token-bg-primary)
+}
+.app-shell-main-content-frame{position:relative;background:linear-gradient(var(--side),var(--side))}
+.app-shell-main-content-top-fade{position:absolute;inset:0 0 auto;height:20%;background:linear-gradient(var(--surface),transparent)}
+.thread-scroll-container{position:relative}
+.from-token-main-surface-primary{position:absolute;inset:auto 0 0;height:30%;background:linear-gradient(transparent,var(--surface))}
+.bg-token-main-surface-primary{background:var(--surface)}
+.thread-scroll-container .closed-panel{display:none}
 </style>
 <aside class="app-shell-left-panel"><b>Codex</b><div><i>＋</i>新建对话</div><div><i>⌕</i>搜索</div><div><i>◷</i>自动化</div><span>项目</span><div>▱　 Qunxing</div><div class="current">　 星图观测工具</div><div>　 调整星空配色</div><div>　 生成动作图鉴</div><div>▱　 Playground</div><div>　 整理快捷指令</div><div>　 创建新项目</div><div>Electron 测试页面 · 示例数据</div></aside>
 <main class="main-surface"><header>星图观测工具　 ··· <small>Qunxing　 /　 main</small></header>
@@ -37,4 +48,21 @@ nav{display:flex;align-items:center;gap:13px;color:var(--muted);font-size:13px}n
 }</pre>
 <p>函数会返回一份新的列表，保留原来的观测顺序。空列表、相同星等和负星等的测试都通过了。</p>
 </article></section>
-<footer><div class="composer-surface-chrome"><textarea aria-label="消息" placeholder="询问 Codex，或输入 / 选择指令"></textarea><nav>＋　 默认权限 ⌄　　 自动 ⌄ <b>↑</b></nav></div><small>本地　⌄　　 main　⌄</small></footer></main></html>
+<footer><div class="composer-surface-chrome"><textarea aria-label="消息" placeholder="询问 Codex，或输入 / 选择指令"></textarea><nav>＋　 默认权限 ⌄　　 自动 ⌄ <b>↑</b></nav></div><small>本地　⌄　　 main　⌄</small></footer></main>
+<!-- No main, role=main, composer-surface-chrome or message author attributes.
+     This route must be recognized from its shell and conversation structure. -->
+<template id="current-layout">
+  <div class="app-shell-main-content" data-layout="current">
+    <div class="app-shell-main-content-frame">
+      <div class="app-shell-main-content-top-fade"></div>
+      <header>星图观测工具　 ··· <small>Qunxing　 /　 main</small></header>
+      <div class="bg-token-main-surface-primary w-full h-full">
+        <div class="thread-scroll-container">
+          <div class="bg-gradient-to-t from-token-main-surface-primary"></div>
+          <div class="bg-token-main-surface-primary closed-panel"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+</html>

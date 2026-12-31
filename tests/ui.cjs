@@ -83,6 +83,20 @@ async function run(){
         assert(head.ok()&&Number(head.headers()['content-length'])>50,f);
       }
     };
+    const checkCompanionPack=async()=>{
+      const card=page.locator('#panel .qx-roaming');
+      assert.equal(await card.count(),1);
+      const release='https://github.com/shrikayuki/astra_codex_theme/releases/download/v'+require('../package.json').version;
+      const links=await page.locator('#panel a[href*="/releases/download/"]').evaluateAll(as=>as.map(a=>a.href));
+      assert.deepEqual(links,['x64','arm64'].map(arch=>release+'/Qunxing-Windows-'+arch+'.zip'));
+      assert.equal(await card.locator('a').count(),2);
+      assert.match(await card.innerText(),/Qunxing\.exe.*鲜明.*开启自动陪伴/);
+      assert.match(await card.innerText(),/前台.*随窗.*54/);
+      await card.locator('summary').click();
+      const help=await card.locator('details').innerText();
+      for(const term of ['启动','托盘','仅本次','关闭自动陪伴','手动','私有调试管道'])assert(help.includes(term),term);
+      await card.locator('summary').click();
+    };
     await goto(url);
     await snap('Qunxing');
     assert.equal(await page.getAttribute('#wall','src'),'media/moonrise.webp');
@@ -153,10 +167,7 @@ async function run(){
     assert.equal(await value(),'');assert.equal(await page.textContent('#count'),'1');
     console.log('Prompt insertion, safe drafts, directory handling and encoded local deep link OK');
     await open('download');await validLinks();
-    assert.deepEqual(await page.locator('.qx-roaming a').evaluateAll(links=>links.map(a=>a.href)),
-      ['x64','arm64'].map(arch=>'https://github.com/shrikayuki/astra_codex_theme/releases/download/v'+require('../package.json').version+'/Qunxing-Windows-'+arch+'.zip'));
-    assert.deepEqual(await page.locator('.qx-wallpaper a').evaluateAll(links=>links.map(a=>a.href)),
-      ['x64','arm64'].map(arch=>'https://github.com/shrikayuki/astra_codex_theme/releases/download/v'+require('../package.json').version+'/Qunxing-Wallpaper-'+arch+'.zip'));
+    await checkCompanionPack();
     const pending=page.waitForEvent('download');
     await click('[download][href="Qunxing-Codex.zip"]');
     const file=await pending;
@@ -165,8 +176,9 @@ async function run(){
     await click('[data-guide=skin]');
     for(const key of ['skin','native','pet','cli','home']){
       await click('.tabs [data-guide="'+key+'"]');await validLinks();
+      if(key==='skin'||key==='pet')await checkCompanionPack();
     }
-    await close();await open('gallery');await validLinks();await click('[data-image="3"]');await validLinks();
+    await close();await open('gallery');await validLinks();await checkCompanionPack();await click('[data-image="3"]');await validLinks();
     await page.locator('#zoom').waitFor({state:'visible',timeout:15000});await click('#panel [data-open=gallery]');
     await click('[data-wall="1"]');assert((await page.getAttribute('#wall','src')).endsWith('orbit.webp'));
     await open('gallery');await click('[data-wall="2"]');assert((await page.getAttribute('#wall','src')).endsWith('captain.webp'));await snap('captain');
@@ -220,8 +232,16 @@ async function run(){
     await desktop();await goto(offline);
     assert(await page.evaluate(()=>document.documentElement.hasAttribute('data-local-kit')));
     for(const key of ['download','pet','gallery','guide']){
-      await open(key);await validLinks();await close();
+      await open(key);await validLinks();
+      if(key==='download'||key==='gallery')await checkCompanionPack();
+      await close();
     }
+    // Validate shared art in both pages extracted from the release archive.
+    await goto(offline+'index.html');
+    assert.deepEqual(await page.evaluate(()=>[sheetURLs.length,portraitURLs.length,typeof createQunxing]),[54,9,'function']);
+    await page.goto(offline+'qunxing.html');
+    await page.waitForFunction(()=>document.querySelector('#live image, #pat canvas'));
+    assert.deepEqual(await page.evaluate(()=>[sheetURLs.length,portraitURLs.length]),[54,9]);
     assert(!errors.length,JSON.stringify(errors));
     console.log('21 viewport sizes, all 9 panels at 3 widths, extracted offline bundle, no client errors or remote requests');
   }finally{

@@ -2,7 +2,6 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const {runtime}=require('./room.cjs');
-const {defs}=require('../pet/model.cjs');
 const {sprites,license}=require('../ui/art.cjs');
 const read=name=>fs.readFileSync(path.join(__dirname,'../ui',name),'utf8');
 // Both the offline launcher and the isolated desktop window draw the same
@@ -15,14 +14,10 @@ function engine(){
  const library=loadModule('catalog').packs.flatMap(p=>p.actions);
  const {pose}=loadModule('moves');
  const {createShuffle}=loadModule('shuffle');
- const defined=document.createElementNS('http://www.w3.org/2000/svg','svg');
- defined.id='qx-defs';defined.setAttribute('aria-hidden','true');defined.style.cssText='position:absolute;width:0;height:0;pointer-events:none';
- defined.innerHTML=${JSON.stringify(defs)};
- document.body.append(defined);
  window.qunxingIcons=name=>typeof name==='string'&&/^[A-Za-z0-9]+$/.test(name)?'<svg class="icon" aria-hidden="true"><use href="#i-'+name+'"></use></svg>':'';
  window.createQunxing=canvas=>{
    canvas.dataset.clean='true';
-   const drawFrame=createSurface(document,canvas);
+   const drawFrame=createSurface(canvas);
    if(!drawFrame)throw Error('此浏览器不支持 Canvas 2D，请升级浏览器。');
    const painted=portraitRenderer(canvas,drawFrame);
    return {createShuffle,actions:library,painted:loadModule('painted').petArt.actions,drawArt:painted.draw,draw(n,t){

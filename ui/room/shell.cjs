@@ -3,7 +3,7 @@ const {icon:i,license,sprites}=require('../art.cjs');
 const {sky,halo,logo,fave,seals}=require('./sky.cjs');
 const {packs,tracks}=require('../../pet/catalog.cjs');
 const {petArt}=require('../../pet/painted.cjs');
-const {defs,viewBox}=require('../../pet/model.cjs');
+const {viewBox}=require('../../pet/model.cjs');
 const pill=(id,ico,title)=>`<button class="tool" id="${id}" type="button" title="${title}" aria-label="${title}">${i(ico)}</button>`;
 const close=`<button class="tool close" type="button" aria-label="关闭">${i('X')}</button>`;
 const escapeLicense=license.replaceAll('--','—');
@@ -39,7 +39,6 @@ ${sprites()}
       <div class="float-shadow"></div>
       <button type="button" class="character" id="pat" aria-label="摸摸群星的头" title="点一下摸头，拖动调整位置">
         <svg viewBox="${viewBox}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          ${defs}
           <g id="live"></g>
         </svg>
       </button>

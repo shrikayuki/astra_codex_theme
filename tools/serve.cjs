@@ -2,7 +2,7 @@
 const http=require('node:http');
 const path=require('node:path');
 const fs=require('node:fs');
-const mime={'.html':'text/html; charset=utf-8','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.zip':'application/zip','.json':'application/json; charset=utf-8'};
+const mime={'.js':'text/javascript; charset=utf-8','.html':'text/html; charset=utf-8','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.zip':'application/zip','.json':'application/json; charset=utf-8'};
 function serve(base=path.resolve(__dirname,'../dist/site')) {
   return http.createServer((req,res)=>{
     if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return;}

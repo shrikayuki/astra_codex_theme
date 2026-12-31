@@ -24,7 +24,7 @@ app.whenReady().then(async()=>{
   const win=make(),wc=win.webContents;
   const evaluate=s=>wc.executeJavaScript(s);
   const state=()=>evaluate(`(() => {
-    const root=document.querySelector("main"),css=getComputedStyle(root);
+    const root=document.querySelector("main,[data-layout=current]"),css=getComputedStyle(root);
     const editor=document.querySelector("textarea"),box=editor.getBoundingClientRect();
     return {image:css.backgroundImage.includes('data:image/webp;base64,'),level:css.getPropertyValue('--qx-shade').trim(),
       size:css.backgroundSize,rect:[box.left,box.top,box.width,box.height],input:editor.value,
@@ -40,6 +40,20 @@ app.whenReady().then(async()=>{
     const screen=await wc.capturePage();
     assert(!screen.isEmpty());
     fs.writeFileSync(path.join(out,name+'.png'),screen.toPNG());
+    // Sample a patch of the dragon's hair and eyes to the right of the
+    // messages. A flat color or an opaque covering layer cannot pass this.
+    const {width,height}=screen.getSize();
+    const pixels=screen.crop({x:Math.floor(width*.84),y:Math.floor(height*.11),
+      width:Math.floor(width*.13),height:Math.floor(height*.28)}).resize({width:48,height:48}).toBitmap();
+    const values=[];
+    for(let i=0;i<pixels.length;i+=4)values.push((pixels[i]+pixels[i+1]+pixels[i+2])/3);
+    return values;
+  };
+  const compareArt=(actual,reference,mode)=>{
+    assert.equal(actual.length,reference.length);
+    const delta=actual.reduce((sum,x,i)=>sum+Math.abs(x-reference[i]),0)/actual.length;
+    assert(delta<3,mode+' wallpaper differs from the uncovered reference ('+delta.toFixed(2)+')');
+    assert(Math.max(...actual)-Math.min(...actual)>35,mode+' wallpaper is obscured');
   };
   await win.loadURL('app://-/index.html');
   await expect(async()=>(await state()).image,'Missing background');
@@ -55,7 +69,7 @@ app.whenReady().then(async()=>{
   await wc.insertText('群星输入测试');
   assert.equal((await state()).input,'群星输入测试');
   await evaluate("document.querySelector('textarea').value='';document.activeElement.blur()");
-  await capture('standard');
+  const standard=await capture('standard');
   await evaluate(`(() => {
     const log=document.querySelector("section");
     for(let i=0;i<12;i++)log.appendChild(log.lastElementChild.cloneNode(true));
@@ -99,7 +113,73 @@ app.whenReady().then(async()=>{
   await win.loadURL('app://-/index.html?reload=1');
   await expect(async()=>(await state()).image,'Reload');
   await evaluate("document.documentElement.classList.add('light')");
-  await capture('day');
+  const day=await capture('day');
+
+  // Swap the view in-place, as happens on a client-side route change. Remove
+  // every marker recognized by v4.2 so a legacy match cannot hide a failure.
+  await evaluate(`(() => {
+    const old=document.querySelector('main');
+    const root=document.querySelector('#current-layout').content.firstElementChild.cloneNode(true);
+    const thread=root.querySelector('.thread-scroll-container');
+    const log=old.querySelector('section'),editor=old.querySelector('footer');
+    log.removeAttribute('role');
+    for(const entry of log.querySelectorAll('article'))entry.removeAttribute('data-message-author-role');
+    editor.firstElementChild.className='chat-input';
+    thread.prepend(log);
+    thread.after(editor);
+    old.replaceWith(root);
+    return true;
+  })()`);
+  assert.equal(await evaluate(`!!document.querySelector('main, [role="main"], .composer-surface-chrome, [data-message-author-role]')`),false);
+  await expect(async()=>(await state()).image,'Current chat structure missed');
+  const modern=await state();
+  assert(modern.hit);assert.match(modern.size,/cover/);
+  compareArt(await capture('current-day'),day,'light theme');
+  await evaluate("document.documentElement.classList.remove('light')");
+  compareArt(await capture('current-night'),standard,'dark theme');
+  const surfaces=()=>evaluate(`(() => {
+    const css=sel=>getComputedStyle(document.querySelector(sel));
+    const transparent=sel=>css(sel).backgroundImage==='none'&&css(sel).backgroundColor==='rgba(0, 0, 0, 0)';
+    return {
+      clear:['.app-shell-main-content-frame','.app-shell-main-content-top-fade','.w-full.h-full',
+        '.thread-scroll-container','.from-token-main-surface-primary'].every(transparent),
+      protected:['.closed-panel','aside','article','pre'].every(sel=>!transparent(sel))
+    };
+  })()`);
+  assert.deepEqual(await surfaces(),{clear:true,protected:true});
+  await evaluate("document.querySelector('textarea').focus()");
+  await wc.insertText('重载前保留的消息');
+  console.log('CHOOSE off');
+  await expect(async()=>!(await state()).image,'Current layout remained styled');
+  assert.equal((await surfaces()).clear,false);
+  const cleared=await capture('current-off');
+  assert(Math.max(...cleared)-Math.min(...cleared)<5,'Unexpected art after removal');
+  console.log('CHOOSE standard');
+  await expect(async()=>(await state()).image,'Current layout failed to restore');
+  const restored=await state();
+  assert.equal(restored.input,'重载前保留的消息');
+  assert(restored.hit);assert.deepEqual(restored.rect,modern.rect);
+  compareArt(await capture('current-restored'),standard,'restored theme');
+  await evaluate(`document.querySelector('.thread-scroll-container').classList.remove('thread-scroll-container')`);
+  // Identical outer shell, but without a chat. No art on other tools.
+  assert.equal((await state()).image,false);
+  await evaluate(`document.querySelector('.w-full.h-full').firstElementChild.classList.add('thread-scroll-container')`);
+  assert((await state()).image);
+  // A transitional shell can wrap a legacy main and still have multiple
+  // opaque descendants. Paint the artwork only once, at the outer edge.
+  const artLayers=await evaluate(`(() => {
+    const wrap=(sel,tag,classes)=>{
+      const node=document.querySelector(sel),parent=document.createElement(tag);
+      parent.className=classes;node.replaceWith(parent);parent.appendChild(node);
+    };
+    wrap('.app-shell-main-content-frame','main','main-surface');
+    wrap('section','div','bg-token-main-surface-primary h-full w-full');
+    return Array.from(document.querySelectorAll('body *')).filter(
+      node=>getComputedStyle(node).backgroundImage.includes('data:image/webp;base64,')).length;
+  })()`);
+  assert.equal(artLayers,1);
+  compareArt(await capture('current-nested'),standard,'nested main');
+  console.log('Old and current chat surfaces have matching wallpaper pixels');
   console.log('Fixture passed');
   app.quit();
 }).catch(err=>{console.error(err);app.exit(1)});

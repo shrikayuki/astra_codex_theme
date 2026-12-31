@@ -1,5 +1,5 @@
 'use strict';
-const {defs,e,op,heart,star,puff,tau,g,f,at,l}=require('./draw.cjs');
+const {e,op,heart,star,puff,tau,g,f,at,l}=require('./draw.cjs');
 const viewBox='-672 -100 1344 1456';
 const wave=t=>Math.sin(t*tau),loop=t=>t-Math.floor(t);
 const pulse=u=>Math.sin(Math.PI*u)**1.4;
@@ -75,4 +75,4 @@ function svg(v,width=672,bg='',url){
  const backdrop=bg?'<rect x="-672" y="-100" width="1344" height="1456" fill="'+bg+'"/>':'';
  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${viewBox}" width="${width}" height="${width*13/12}" stroke-linecap="round" stroke-linejoin="round">${backdrop}${rig(v,url)}</svg>`;
 }
-module.exports={rig,svg,viewBox,defs,lights};
+module.exports={rig,svg,viewBox,lights};

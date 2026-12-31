@@ -30,7 +30,7 @@ function room(win,mini,initial){
    if(canvas.width===w&&scene)return;
    canvas.width=w;canvas.height=w*13/12;
    portraits?.cancel();
-   try{scene=createSurface(doc,canvas);portraits=scene?portraitRenderer(canvas,scene):null}catch{scene=null}
+   try{scene=createSurface(canvas);portraits=scene?portraitRenderer(canvas,scene):null}catch{scene=null}
    canvas.hidden=!scene;
    defaultSvg.style.display=scene?'none':'';
  }

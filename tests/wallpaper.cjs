@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const JSZip=require('jszip');
 const {stage,executable,archive}=require('../tools/wallpaper.cjs');
-const {go,architectures,compile}=require('../tools/backdrop.cjs');
+const {go,architectures,compile}=require('../tools/windows-go.cjs');
 const {nativeCodes}=require('../theme/exports.cjs');
 
 async function run(){
@@ -24,15 +24,38 @@ async function run(){
       const bytes=fs.readFileSync(bin);
       assert(bytes.equals(fs.readFileSync(dest)),'Different '+cpu+' build');
       const z=await JSZip.loadAsync(fs.readFileSync(archive(cpu)),{checkCRC32:true});
-      const prefix='Qunxing-Wallpaper-'+cpu+'/';
+      const prefix='Qunxing-Windows-'+cpu+'/';
       assert.equal(Object.keys(z.files).length,4);
-      assert((await z.file(prefix+'Qunxing-Codex.exe').async('nodebuffer')).equals(bytes));
+      assert((await z.file(prefix+'Qunxing.exe').async('nodebuffer')).equals(bytes));
       assert.equal((await z.file(prefix+'星夜紫-可选配色.txt').async('text')).trim(),nativeCodes.Windows.nebula);
-      assert((await z.file(prefix+'使用说明.txt').async('text')).includes('强行结束'));
+      const manual=await z.file(prefix+'使用说明.txt').async('text');
+      for(const term of ['开启自动陪伴','原来的','仅本次','关闭自动陪伴','托盘','54','内嵌']) assert(manual.includes(term),term);
+      const catalog=JSON.parse(fs.readFileSync(path.join(dir,'assets/pet/index.json'),'utf8'));
+      assert.equal(catalog.length,63);
+      for(let i=0;i<63;i++)assert(bytes.includes(fs.readFileSync(path.join(dir,'assets/pet/'+i+'.webp'))));
+      for(const api of ['UpdateLayeredWindow','GetForegroundWindow','GetPackageFamilyName','SHGetFolderPathW','CoCreateInstance'])assert(bytes.includes(Buffer.from(api)),api);
+      assert((await z.file(prefix+'Go-LICENSE.txt').async('text')).includes('golang.org/x/image'));
+      assert(fs.statSync(archive(cpu)).size<25*1024*1024);
+      assert(!Object.keys(z.files).some(k=>k.endsWith('.exe')&&k!==prefix+'Qunxing.exe'));
       assert(z.file(prefix+'Go-LICENSE.txt'));
       const pos=bytes.readUInt32LE(60);
       assert.equal(bytes.readUInt16LE(pos+4),cpu==='x64'?0x8664:0xaa64);
       assert.equal(bytes.readUInt16LE(pos+24+68),2);
+      // Resolve the linked PE resources, including architecture-specific RVAs.
+      const sections=pos+24+bytes.readUInt16LE(pos+20),rva=bytes.readUInt32LE(pos+24+128);
+      const section=Array.from({length:bytes.readUInt16LE(pos+6)},(_,i)=>sections+i*40)
+        .find(p=>bytes.toString('ascii',p,p+5)==='.rsrc');
+      assert(section && bytes.readUInt32LE(section+12)===rva);
+      const r=bytes.subarray(bytes.readUInt32LE(section+20)),child=(at,i)=>r.readUInt32LE(at+20+8*i)&0x7fffffff;
+      const resource=(type,i)=>r.readUInt32LE(child(child(child(0,type),i),0))-rva;
+      const group=resource(1,0);
+      assert.equal(r.readUInt16LE(group+4),4);
+      [16,32,48,256].forEach((n,i)=>{
+        const png=resource(0,i);
+        assert.equal(r.readUInt16LE(group+18+14*i),i+1);
+        assert.equal(r.readUInt32BE(png),0x89504e47);
+        assert.equal(r.readUInt32BE(png+16),n);
+      });
       console.log(cpu,'Windows GUI build, architecture, assets and archive OK');
     }
   }finally{fs.rmSync(dir,{recursive:true,force:true})}

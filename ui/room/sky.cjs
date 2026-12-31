@@ -1,8 +1,14 @@
 'use strict';
 // Original sky, brand and small watercolour seals. CSS variables let the
 // celestial details stay legible over both the day and night gradients.
-const {heart,puff,at,l,p,e,rot,star,both}=require('../../pet/draw.cjs');
-const {berryFruit}=require('../../pet/props.cjs');
+const {heart,puff,at,l,p,e,star,both}=require('../../pet/draw.cjs');
+function berryFruit(x,y,s=1,a=0){
+ const pips=[[-39,-30],[2,-42],[37,-31],[-54,-2],[-20,2],[19,-3],[53,0],[-36,30],[1,33],[30,28],[-8,59],[14,58]].map(([x,y])=>e(x,y,4,7.4,'#fff3d7')).join('');
+ return at(x,y,p('M0 101Q-43 76-69 26Q-101-36-58-61Q-22-91 5-60Q58-89 84-35Q102 12 42 77Q11 104 0 101Z','#ff91ab','#923c66',8.5)
+   +pips+l('M-66-19Q-58-41-46-39','#ffe1ea',10)
+   +p('M3-70Q-45-104-81-71L-42-58Q-72-39-59-26Q-31-41-19-43L-1-18Q9-23 17-47Q52-25 63-35L49-55 74-67Q53-91 21-73L31-102 10-107Z','#ade7b9','#537a7a',7)
+   +l('M-37-68L-14-64M12-52l17-9','#f2ffc8',5),a,s);
+}
 const icon=(view,body,cls='')=>`<svg class="${cls}" aria-hidden="true" viewBox="${view}" fill="none" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
 const star4='M0-11Q1-2 9 0Q1 1.5 0 11Q-1.2 1.4-9 0Q-1-1.8 0-11Z';
 const planet=`<defs>
@@ -20,7 +26,7 @@ const logo=icon('-1 0 73 65',planet,'planet');
 const fave='data:image/svg+xml;base64,'+Buffer.from(logo).toString('base64');
 const seals=[
  icon('-69 -65 138 130',heart(0,3,1.18,-10,'#ff9fbe','#bf567f'),'seal'),
- icon('-107 -121 216 245',berryFruit(0,0,1.03,17).replace('url(#berry)','#ff91ab'),'seal'),
+ icon('-107 -121 216 245',berryFruit(0,0,1.03,17),'seal'),
  icon('-72 -70 144 144',puff(0,-3,1.1,'#ffde85',12)+both(l('M-29 6Q-21 15-14 5','#87506c',5)),'seal'),
  icon('-70 -68 140 136',at(0,0,e(0,0,41,41,'#a7ecee','#4d889a',7)+p('M-40 -8C-101 12-44 27 28 17Q86 6 42-11L42 0Q53 3 18 8Q-29 14-40 1Z','#fff2b4','#63869d',5),-25)+star(42,-35,.45,'#ffdb89','#c680ac'),'seal'),
  icon('-72 -68 144 136',p('M-54-15L-35-51H35L54-15 0 55Z','#bd97fa','#744eb6',7)+l('M-52-15H52M-23-13L1-50 26-13 0 54-23-13','#fff6ff',6),'seal'),

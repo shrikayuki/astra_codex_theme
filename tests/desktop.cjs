@@ -10,7 +10,7 @@ const JSZip = require('jszip');
 const { workArea, geometry, resize, pointer, snap, accept, options, scales } = require('../desktop/geometry.cjs');
 const { events, makeHandlers } = require('../desktop/hooks.cjs');
 const { watcher, readPhase } = require('../desktop/relay.cjs');
-const { assets, archiveInfo, runtimeBytes, sha256 } = require('../tools/desktop.cjs');
+const { buildPlan, assets, archiveInfo, runtimeBytes, sha256 } = require('../tools/desktop.cjs');
 const root = path.resolve(__dirname,'..');
 const desktop = path.join(root,'desktop');
 const out = path.join(root,'test-results/desktop');
@@ -56,12 +56,19 @@ function geometryTests() {
   assert.equal(options({size:125,painted:true}).shuffle,true);
   assert.equal(options({shuffle:false}).shuffle,false);
   assert.equal(options({shuffle:'false'}).shuffle,true);
-  assert.equal(options().backdrop,'off');
-  assert.equal(options({backdrop:'bad'}).backdrop,'off');
-  assert.equal(options({backdrop:'dark'}).backdrop,'off');
-  for(const backdrop of ['off','light','bright'])assert.equal(options({backdrop}).backdrop,backdrop);
-  for(const backdrop of ['off','light','dark','bright'])assert.equal(options({...options(),backdrop}).backdrop,backdrop);
   console.log('Desktop bounds, edge snapping, size changes and transparent hit coordinates OK');
+}
+
+function packagingTests() {
+  assert.deepEqual(buildPlan([]),{windows:['x64','arm64'],electron:['source','linux-x64']});
+  assert.deepEqual(buildPlan(['win32-arm64']),{windows:['arm64'],electron:[]});
+  assert.deepEqual(buildPlan(['win32-x64','linux-x64','win32-x64']),{windows:['x64'],electron:['linux-x64']});
+  assert.deepEqual(buildPlan(['source']),{windows:[],electron:['source']});
+  assert.throws(()=>buildPlan(['win32-ia32']),/Unknown desktop target/);
+  assert.throws(()=>runtimeBytes('win32-x64'),/Unsupported platform/);
+  const {themes} = require('../desktop/menu.cjs');
+  const {nativeCodes} = require('../theme/exports.cjs');
+  assert.deepEqual(themes.map(t=>t.code),Object.values(nativeCodes.Windows));
 }
 
 function bridgeTests() {
@@ -260,7 +267,7 @@ async function codexTests() {
 async function archiveTests() {
   const html = fs.readFileSync(dist('site','companion.html'));
   const expected = await assets(html);
-  for (const target of ['source','win32-x64','win32-arm64','linux-x64']) {
+  for (const target of ['source','linux-x64']) {
     const {name,prefix,appPath,binary} = archiveInfo(target);
     const file = dist(name+'.zip');
     const zip = await JSZip.loadAsync(fs.readFileSync(file),{checkCRC32:true});
@@ -268,30 +275,12 @@ async function archiveTests() {
       assert.deepEqual(await zip.file(appPath+key).async('nodebuffer'),data,key);
     }
     assert.equal(await zip.file(prefix+'README.md').async('string'),read(path.join(desktop,'README.md')));
-    if (!target.startsWith('win32-')) {
-      assert(!zip.file(prefix+'Qunxing-Codex.exe'));
-      assert(!zip.file(appPath+'wallpaper.sha256'));
-    }
+    assert(!Object.keys(zip.files).some(f=>f.endsWith('.exe')));
     assert(Object.keys(zip.files).every(f=>f.startsWith(prefix)&&!f.includes('..')&&!f.includes('\\')));
     if (target === 'source') assert(zip.file(prefix+'package-lock.json'));
     else {
       const vendor = await JSZip.loadAsync(runtimeBytes(target));
-      const windows=target.startsWith('win32-');
-      const exe = windows ? 'electron.exe' : 'electron';
-      if (windows) {
-        const launcher=await zip.file(prefix+'Qunxing-Codex.exe').async('nodebuffer');
-        const hash=sha256(launcher);
-        assert.equal(hash,sha256(fs.readFileSync(require('../tools/wallpaper.cjs').executable(target.slice(6)))));
-        assert.equal(await zip.file(appPath+'wallpaper.sha256').async('string'),hash+'\n');
-        assert.equal(launcher.readUInt16LE(launcher.readUInt32LE(0x3c)+4),target.endsWith('arm64')?0xaa64:0x8664);
-        assert.equal(launcher.readUInt16LE(launcher.readUInt32LE(0x3c)+24+68),2,'Windows GUI launcher');
-        const hint=await zip.file(prefix+'README.txt').async('string');
-        for (const term of ['Qunxing-Codex.exe','用龙娘壁纸打开 Codex','请勿强制结束','Qunxing.exe'])assert(hint.includes(term));
-        const helper=await zip.file(appPath+'Qunxing-Backdrop.exe').async('nodebuffer');
-        assert.equal(sha256(helper),sha256(fs.readFileSync(require('../tools/backdrop.cjs').executable(target.slice(6)))));
-        assert.equal(helper.readUInt16LE(helper.readUInt32LE(0x3c)+4),target.endsWith('arm64')?0xaa64:0x8664);
-        assert(zip.file(appPath+'Go-LICENSE.txt'));
-      } else assert(!zip.file(appPath+'Qunxing-Backdrop.exe'));
+      const exe = 'electron';
       for (const picture of ['moonrise','astral','starlight']) {
         const data=await zip.file(prefix+'wallpapers/'+picture+'.png').async('nodebuffer');
         assert.equal(sha256(data),sha256(fs.readFileSync(path.join(root,'artwork',picture+'.png'))));
@@ -306,7 +295,7 @@ async function archiveTests() {
           assert.equal(sha256(await shipped.async('nodebuffer')),sha256(await entry.async('nodebuffer')));
         }
       }
-      if (target==='linux-x64') assert(zip.file(prefix+binary).unixPermissions&0o100);
+      assert(zip.file(prefix+binary).unixPermissions&0o100);
     }
     console.log('Verified contents, CRC and permissions:',name);
   }
@@ -503,7 +492,7 @@ async function hostTest(mock = false) {
   if(!mock)console.log('Electron canvases:',path.join(temp,'native-painted.png'),path.join(temp,'native.png'));
 }
 async function run() {
-  geometryTests(); bridgeTests(); relayTests(); hooksTests();
+  geometryTests(); packagingTests(); bridgeTests(); relayTests(); hooksTests();
   if (process.argv.includes('--codex')) await codexTests();
   if (process.argv.includes('--host')) await hostTest();
   if (process.argv.includes('--mock-host')) await hostTest(true);

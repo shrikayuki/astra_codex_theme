@@ -20,12 +20,10 @@ import (
 // Only the registered, Store-signed package for this interactive user. The
 // executable declared by OpenAI.Codex changed in late 2026. A separately
 // installed ChatGPT application and the codex CLI are never candidates.
-const codexFamily = "OpenAI.Codex_2p2nqsd0c76g0"
 
 var codexPackageName = regexp.MustCompile(`(?i)^OpenAI\.Codex_\d+\.\d+\.\d+\.\d+_(x64|arm64)__2p2nqsd0c76g0$`)
 
 var (
-	startKernel     = syscall.NewLazyDLL("kernel32.dll")
 	errCodexRunning = errors.New("Codex 桌面版正在运行。请先保存工作，从 Codex 菜单完全退出，再打开群星壁纸。不会自动关闭现有窗口。")
 	errCodexUnknown = errors.New("未找到受支持的 Microsoft Store 版 Codex，或安装信息无法验证。请检查当前用户的 Codex 安装。")
 	errCodexQuery   = errors.New("无法查询 Windows 应用包。请检查当前用户能否使用系统的 Windows PowerShell 和 Appx 模块。")
@@ -86,7 +84,7 @@ func (p storeInfo) executablePath() (string, error) {
 
 func windowsSystemDir() (string, error) {
 	var dir [32768]uint16
-	n, _, _ := startKernel.NewProc("GetSystemDirectoryW").Call(uintptr(unsafe.Pointer(&dir[0])), uintptr(len(dir)))
+	n, _, _ := uiKernel.NewProc("GetSystemDirectoryW").Call(uintptr(unsafe.Pointer(&dir[0])), uintptr(len(dir)))
 	if n == 0 || n >= uintptr(len(dir)) {
 		return "", errCodexQuery
 	}
@@ -212,7 +210,7 @@ func createPipeProcess(path string, fds childHandles) (syscall.Handle, error) {
 	// STARTUPINFOEX restricts inheritance to five explicit descriptors.
 	const handleList = 0x00020002
 	const extendedStartup = 0x00080000
-	init := startKernel.NewProc("InitializeProcThreadAttributeList")
+	init := uiKernel.NewProc("InitializeProcThreadAttributeList")
 	var size uintptr
 	init.Call(0, 1, 0, uintptr(unsafe.Pointer(&size)))
 	word := unsafe.Sizeof(uintptr(0))
@@ -224,8 +222,8 @@ func createPipeProcess(path string, fds childHandles) (syscall.Handle, error) {
 	if ok == 0 {
 		return 0, err
 	}
-	defer startKernel.NewProc("DeleteProcThreadAttributeList").Call(uintptr(unsafe.Pointer(&list[0])))
-	ok, _, err = startKernel.NewProc("UpdateProcThreadAttribute").Call(uintptr(unsafe.Pointer(&list[0])), 0, handleList,
+	defer uiKernel.NewProc("DeleteProcThreadAttributeList").Call(uintptr(unsafe.Pointer(&list[0])))
+	ok, _, err = uiKernel.NewProc("UpdateProcThreadAttribute").Call(uintptr(unsafe.Pointer(&list[0])), 0, handleList,
 		uintptr(unsafe.Pointer(&fds[0])), unsafe.Sizeof(fds), 0, 0)
 	if ok == 0 {
 		return 0, err

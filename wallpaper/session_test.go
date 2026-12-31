@@ -101,7 +101,22 @@ func TestSession(t *testing.T) {
 		t.Fatal("latest choice missing")
 	}
 	p.receive(event{ID: cmd.ID})
-	if !strings.Contains(status, "鲜明") {
+	if strings.Contains(status, "已核对") {
+		t.Fatal("a stylesheet write alone should never count as a visual match")
+	}
+	cmd = next("DOM.getDocument")
+	doc := event{ID: cmd.ID}
+	doc.Result.Root.NodeID = 1
+	p.receive(doc)
+	cmd = next("DOM.querySelector")
+	hit := event{ID: cmd.ID}
+	hit.Result.NodeID = 7
+	p.receive(hit)
+	cmd = next("CSS.getComputedStyleForNode")
+	style := event{ID: cmd.ID}
+	style.Result.ComputedStyle = []struct{ Name, Value string }{{"background-image", imageURL}, {"background-size", "cover"}}
+	p.receive(style)
+	if !strings.Contains(status, "已核对") || !strings.Contains(status, "鲜明") {
 		t.Fatal(status)
 	}
 	p.change("off")
@@ -151,5 +166,24 @@ func TestPipeFraming(t *testing.T) {
 	readEvents(r, make(chan struct{}), ch)
 	if len(ch) != 2 || (<-ch).ID != 12 || (<-ch).ID != 13 {
 		t.Fatal("pipe did not recover")
+	}
+}
+
+func TestNoFalseSuccess(t *testing.T) {
+	if chatSelector() == "" || !strings.Contains(chatSelector(), "thread-scroll-container") {
+		t.Fatal("missing selector")
+	}
+	p := &page{wait: 7, next: "CSS.getComputedStyleForNode", applied: "standard", session: "s", id: "chat"}
+	var status string
+	state := player{out: &bytes.Buffer{}, level: "standard", pages: map[string]*page{"chat": p}, report: func(s string) { status = s }}
+	msg := event{ID: 7}
+	msg.Result.ComputedStyle = []struct{ Name, Value string }{{"background-image", "none"}, {"background-size", "cover"}}
+	state.receive(msg)
+	if !strings.Contains(status, "随窗") {
+		t.Fatal("false native success", status)
+	}
+	msg.Result.ComputedStyle = []struct{ Name, Value string }{{"background-image", imageURL}, {"background-size", "cover"}, {"display", "none"}}
+	if matchesStyle(msg) {
+		t.Fatal("hidden parent matched")
 	}
 }
