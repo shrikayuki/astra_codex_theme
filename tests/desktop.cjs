@@ -56,9 +56,11 @@ function geometryTests() {
   assert.equal(options({size:125,painted:true}).shuffle,true);
   assert.equal(options({shuffle:false}).shuffle,false);
   assert.equal(options({shuffle:'false'}).shuffle,true);
-  assert.equal(options().backdrop,'dark');
-  assert.equal(options({backdrop:'bad'}).backdrop,'dark');
-  for(const backdrop of ['off','light','dark','bright'])assert.equal(options({backdrop}).backdrop,backdrop);
+  assert.equal(options().backdrop,'off');
+  assert.equal(options({backdrop:'bad'}).backdrop,'off');
+  assert.equal(options({backdrop:'dark'}).backdrop,'off');
+  for(const backdrop of ['off','light','bright'])assert.equal(options({backdrop}).backdrop,backdrop);
+  for(const backdrop of ['off','light','dark','bright'])assert.equal(options({...options(),backdrop}).backdrop,backdrop);
   console.log('Desktop bounds, edge snapping, size changes and transparent hit coordinates OK');
 }
 
@@ -265,7 +267,11 @@ async function archiveTests() {
     for (const [key,data] of Object.entries(expected)) {
       assert.deepEqual(await zip.file(appPath+key).async('nodebuffer'),data,key);
     }
-    assert(zip.file(prefix+'README.md'));
+    assert.equal(await zip.file(prefix+'README.md').async('string'),read(path.join(desktop,'README.md')));
+    if (!target.startsWith('win32-')) {
+      assert(!zip.file(prefix+'Qunxing-Codex.exe'));
+      assert(!zip.file(appPath+'wallpaper.sha256'));
+    }
     assert(Object.keys(zip.files).every(f=>f.startsWith(prefix)&&!f.includes('..')&&!f.includes('\\')));
     if (target === 'source') assert(zip.file(prefix+'package-lock.json'));
     else {
@@ -273,6 +279,14 @@ async function archiveTests() {
       const windows=target.startsWith('win32-');
       const exe = windows ? 'electron.exe' : 'electron';
       if (windows) {
+        const launcher=await zip.file(prefix+'Qunxing-Codex.exe').async('nodebuffer');
+        const hash=sha256(launcher);
+        assert.equal(hash,sha256(fs.readFileSync(require('../tools/wallpaper.cjs').executable(target.slice(6)))));
+        assert.equal(await zip.file(appPath+'wallpaper.sha256').async('string'),hash+'\n');
+        assert.equal(launcher.readUInt16LE(launcher.readUInt32LE(0x3c)+4),target.endsWith('arm64')?0xaa64:0x8664);
+        assert.equal(launcher.readUInt16LE(launcher.readUInt32LE(0x3c)+24+68),2,'Windows GUI launcher');
+        const hint=await zip.file(prefix+'README.txt').async('string');
+        for (const term of ['Qunxing-Codex.exe','用龙娘壁纸打开 Codex','请勿强制结束','Qunxing.exe'])assert(hint.includes(term));
         const helper=await zip.file(appPath+'Qunxing-Backdrop.exe').async('nodebuffer');
         assert.equal(sha256(helper),sha256(fs.readFileSync(require('../tools/backdrop.cjs').executable(target.slice(6)))));
         assert.equal(helper.readUInt16LE(helper.readUInt32LE(0x3c)+4),target.endsWith('arm64')?0xaa64:0x8664);

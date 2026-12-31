@@ -2,19 +2,43 @@
 
 # 群星 · Codex 龙娘主题
 
-**一只群星，54 个动作。** 她会自己换动作。你写代码时，她也许正敲着小键盘，过一会儿又跑去抱着星星打盹。
+**月上群星**　把银发龙娘和星海铺在原生聊天文字下方。桌宠有 54 个精绘动作，可以独立运行。
 
-[**下载 Windows x64**][win]　·　[**Windows ARM64**][winarm]　·　[**龙娘壁纸**][wall]　·　[**离线互动图鉴**][room]　·　[**启动台主题包**][full]
+[**Windows x64 聊天壁纸**][chat]　·　[**Windows ARM64 聊天壁纸**][chatarm]　·　[**桌宠＋壁纸 x64**][win]　·　[**桌宠＋壁纸 ARM64**][winarm]
 
-[![月上群星，银发龙娘坐在月牙上的启动台](docs/showcase/bridge.webp)][full]
+![月上群星铺满新对话页，Electron 渲染测试](docs/showcase/wallpaper-home.webp)
+
+*新对话和聊天记录的效果示例均使用真实 Electron 与模拟页面。尚未在真实 Windows 商店版 Codex 上验证。*
 
 </div>
 
-## 在 Windows 上使用一只群星
+## 给 Windows 版 Codex 加载聊天壁纸
 
-1. 普通 Intel 或 AMD 电脑下载 [Windows x64 便携包][win]。骁龙等 Windows on Arm 设备下载 [ARM64 便携包][winarm]。升级前退出旧版，**全部解压到新文件夹**，双击 `Qunxing.exe`。
-2. 首次运行默认开启「精绘 54」和「随机动作」。若 Codex 已显示旧的内置桌宠，输入一次 `/pet` 隐藏它即可。升级会保留原有设置。如果之前选过九幅立绘，右键群星，在「桌宠画风」里选「精绘 54」，勾选「随机动作」。
-3. 点一下 Codex 主窗口，右侧会显示抱着星星的龙娘。右键群星 → **Codex 龙娘背景**，可选「淡雅」「标准」「鲜明」或「关闭」。右键的「复制 Codex 配色」可复制主题码，再通过「打开 Codex 设置」到「外观」里导入。
+1. Intel、AMD 电脑下载 [x64 壁纸包][chat]，Windows on Arm 电脑下载 [ARM64 壁纸包][chatarm]。如果已下载本版的桌宠整合包，里面自带相同的壁纸程序。
+2. 保存工作，等任务结束后，从菜单**完全退出 Microsoft Store 版 Codex**。如果应用还在托盘运行，请从托盘退出。群星不会自动结束正在运行的程序。
+3. 将包全部解压到新文件夹，双击 **`Qunxing-Codex.exe`**，选择「标准」或「鲜明」，点 **启动 Codex**。想接近上图，推荐深色外观。可选用同包的「星夜紫」配色码，单独导入配色不会加载图片。
+4. 右键系统托盘中的「群星 · Codex 壁纸」可切换淡雅、标准、鲜明或关闭壁纸。再次双击程序可召回已有面板。以后需要壁纸时从这个入口启动，可以把它的快捷方式放到桌面。
+
+![Windows 启动面板在 Wine 中的截图](docs/showcase/wallpaper-panel.png)
+
+**要恢复默认界面**，在托盘中选「关闭壁纸」，或正常退出 Codex 再从官方快捷方式打开。壁纸程序随本次 Codex 会话结束，其他启动方式不变。若另外导入过配色，请在「外观」中切回原来的配色。
+
+![聊天记录页，星空、龙娘与代码块，Electron 示例](docs/showcase/wallpaper-desktop.webp)
+
+[查看 1440 像素宽度下的鲜明模式](docs/showcase/wallpaper-chat.webp) · [原始壁纸][wall] · [透明立绘][moon] · [使用说明](wallpaper/使用说明.txt)
+
+### 兼容性与权限
+
+- 入口只为当前用户的 Microsoft Store 正式包 `OpenAI.Codex_2p2nqsd0c76g0` 设计。通过系统 Windows PowerShell 查询安装清单，按清单启动 Codex。无需管理员权限。程序没有额外的代码签名，请保留系统安全设置。
+- 入口通过新启动进程的 Electron 私有调试管道添加内置 CSS。调试接口本身权限较高，请只使用可信构建。程序不开放调试端口、不改写安装文件、不执行页面脚本，不请求会话正文、密码或 Cookie。窗口与页面元数据只在内存中用于匹配本地界面。
+- **运行时不要强行结束壁纸程序**，管道断开可能使 Codex 一同退出。收起面板即可。客户端更新、安装渠道、图片策略或组织策略可能导致壁纸无法加载。若不兼容，请从原入口正常打开 Codex。
+- 已用 Wine 验证 Windows 界面和子进程管道，用 Electron 45 测试新对话、聊天、输入、滚动、重载与关闭。测试页只含示例数据，实际 UI 由你的客户端版本决定。
+
+## 一只群星，54 个随机动作
+
+下载 [Windows x64 桌宠整合包][win] 或 [ARM64 桌宠整合包][winarm]。退出旧版，完整解压到新文件夹，运行 `Qunxing.exe` 即可。要一起开启聊天壁纸，先退出 Codex，再右键桌宠 →「用龙娘壁纸打开 Codex」。原先的「右侧悬浮立绘」是单独的选项，默认关闭。看到两重龙娘时请关闭这个选项。
+
+首次运行默认开启「精绘 54」和「随机动作」。若 Codex 已显示旧的内置桌宠，输入一次 `/pet` 隐藏它即可。升级会保留原有画风。如果之前选过九幅立绘，右键群星，在「桌宠画风」里选「精绘 54」，勾选「随机动作」。
 
 <div align="center">
 
@@ -26,19 +50,11 @@
 
 **随机规则**　六组动作一起打乱，每轮 54 个全部播完再洗牌，前后两轮交界也不会连着出现同一个动作。摸头、手动点播、散步和任务提醒会优先响应，结束后继续随机。如果她一直趴在屏幕边缘，拖回桌面就能恢复随机动作。系统开启「减少动态效果」或桌宠暂停时，动画可能静止。
 
-**背景怎么显示**　上图是随主题包提供的独立启动台，默认使用[月上群星宽屏壁纸][wall]。Codex 原生主题码负责颜色和字体。Windows 便携版会另外在前台 Codex 主窗口右侧叠加一幅[透明龙娘立绘][moon]，默认不透明度 20%，鼠标可以穿过。切到其他应用、最小化或窗口太小时自动隐藏。退出群星即可撤掉立绘。详见[背景说明及窗口匹配条件](desktop/README.md#windows-上的龙娘背景)。
-
-![淡雅、标准、鲜明三档龙娘随窗背景的实际渲染对比](docs/showcase/backdrop.png)
-
-从左到右为**淡雅 11% · 标准 20% · 鲜明 32%**。图中是 Wine 里同一个深色空白测试窗口的右侧截图，尚未在真实 Windows 版 Codex 上实测。
-
-便携包未进行应用代码签名。请保留系统安全设置。程序不会替换 Codex 文件，也不会截屏或读取对话。
-
 ## 更多用法
 
 | 我想要 | 下载 | 打开方式 |
 | --- | --- | --- |
-| 和上图一样的启动台 | [完整主题包][full] | 完整解压，双击 `Qunxing/index.html`。内含配色、桌宠、壁纸与安装说明。 |
+| [独立启动台预览](docs/showcase/bridge.webp) | [完整主题包][full] | 完整解压，双击 `Qunxing/index.html`。内含配色、桌宠、壁纸与安装说明。 |
 | 使用 Codex 原生九状态桌宠 | [星航][star] · [七套合集][moe] | 把选好的桌宠目录放进 `.codex/pets/`。 |
 | 先摸摸她，试试全部动作 | [单文件图鉴][room] | 下载后用浏览器打开。可随机连播全部 54 个动作、混搭、导出透明贴纸和打开小窗。 |
 | 让她在其他窗口上走动 | [Windows x64][win] · [ARM64][winarm] · [Linux x64][linux] · [源码包][source] | 按[独立桌宠](#独立桌宠)说明启动。 |
@@ -164,7 +180,8 @@ node tools/desktop.cjs source
 - `npm test` 验证 216 张关键帧、342 个精绘播放帧、主题码、压缩包、精灵图、图鉴混搭、离线启动台和桌宠。`npm run test:poses` 对动画循环和不同采样率进行边界检查。
 - 标准构建使用 `artwork/moves/` 中的透明 WebP。若需从原始四格 PNG 重新切片，可解压[原图包][frames]，用 `node tools/cels.cjs 解压目录` 导入。解压目录应包含 `Qunxing/`。用 `npm run build:frames -- 解压目录` 可重新打包。
 - 用 `node tools/pet-links.cjs` 构建八款桌宠的安装页，用 `node tests/pet-links.cjs` 核验安装链接和主题码。
-- Windows 随窗背景使用 Go 1.25+。运行 `npm run build:backdrop` 构建 x64 和 ARM64，用 `npm run test:backdrop` 验证。
+- Windows 聊天壁纸使用 Go 1.25+。`npm run build:wallpaper` 会在临时目录准备内嵌的 WebP 与 JPEG，构建两个架构的独立壁纸包。`npm run test:wallpaper` 验证消息处理、样式、程序和 ZIP。Linux 上可设置 `QUNXING_ELECTRON` 指向 Electron 45 执行文件并使用 `npm run test:wallpaper -- --electron` 验证测试页。
+- Windows 旧版悬浮立绘使用 Go 1.25+。运行 `npm run build:backdrop` 构建 x64 和 ARM64，用 `npm run test:backdrop` 验证。
 - Windows 安装器在 `npm run build` 后用 `npm run build:installer` 构建，需要 Go 1.25+。可用 `npm run test:installer` 进行隔离测试。
 - Linux 下可用 `python3 tests/cli.py` 对实际 Codex CLI 做隔离验证。依赖 Python 3.11+、`pexpect` 和支持桌宠的 CLI。便携版构建和宿主验证见[桌宠文档](desktop/README.md)。
 - `npm run demo` 生成 MP4 演示，需要 FFmpeg、ffprobe 和 Noto CJK 字体。`npm run demo:postcard` 生成预览 GIF 与透明摸头 WebP。单只桌宠连播预览用 `node tools/shuffle-preview.cjs` 生成。
@@ -179,30 +196,32 @@ node tools/desktop.cjs source
 
 本项目是独立的非官方主题，与 OpenAI 和第三方换肤工具没有隶属关系。
 
-[links]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/Qunxing-Pets.html
-[install]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/Qunxing-Codex-Install.zip
-[frames]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/Qunxing-Keyframes.zip
-[full]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/Qunxing-Codex.zip
-[pet]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/qunxing-art.zip
-[moe]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/Qunxing-Moe.zip
-[room]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/qunxing.html
-[movie]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/Qunxing-Showcase.mp4
-[mix]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/Qunxing-Mix.zip
-[star]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/qunxing-star.zip
-[hug]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/qunxing-hug.zip
-[momo]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/qunxing-momo.zip
-[sweet]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/qunxing-sweet.zip
-[dream]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/qunxing-dream.zip
-[orbit]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/qunxing-orbit.zip
-[cli]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/Qunxing-CLI.zip
-[art]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/Qunxing-Illustrations.zip
-[win]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/Qunxing-Windows-x64.zip
-[linux]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/Qunxing-Linux-x64.zip
-[source]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/Qunxing-Desktop-Source.zip
-[pat]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/Qunxing-Headpat.webp
-[sums]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/SHA256SUMS.txt
-[release]: https://github.com/shrikayuki/astra_codex_theme/releases/tag/v4.1.0
-[winarm]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/Qunxing-Windows-arm64.zip
-[wall]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/moonrise.png
-[moon]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/astral.png
-[skin]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/Qunxing-Skin-Switcher.zip
+[links]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Pets.html
+[install]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Codex-Install.zip
+[frames]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Keyframes.zip
+[full]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Codex.zip
+[pet]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/qunxing-art.zip
+[moe]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Moe.zip
+[room]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/qunxing.html
+[movie]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Showcase.mp4
+[mix]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Mix.zip
+[star]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/qunxing-star.zip
+[hug]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/qunxing-hug.zip
+[momo]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/qunxing-momo.zip
+[sweet]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/qunxing-sweet.zip
+[dream]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/qunxing-dream.zip
+[orbit]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/qunxing-orbit.zip
+[cli]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-CLI.zip
+[art]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Illustrations.zip
+[win]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Windows-x64.zip
+[linux]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Linux-x64.zip
+[source]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Desktop-Source.zip
+[pat]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Headpat.webp
+[sums]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/SHA256SUMS.txt
+[release]: https://github.com/shrikayuki/astra_codex_theme/releases/tag/v4.2.0
+[winarm]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Windows-arm64.zip
+[wall]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/moonrise.png
+[moon]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/astral.png
+[skin]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Skin-Switcher.zip
+[chat]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Wallpaper-x64.zip
+[chatarm]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Wallpaper-arm64.zip

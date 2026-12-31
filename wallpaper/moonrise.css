@@ -1,0 +1,65 @@
+/* 群星 · 月上群星   Pure paint, no overlays, no changes to box geometry.
+   Keep the app's own foreground, selection, code colors and accessibility. */
+@media screen and (forced-colors: none) {
+  :root:is(.dark,.vscode-dark,[data-theme="dark"],[data-color-scheme="dark"]) { --qx-foundation: #080e22; }
+  :root:is(.light,.vscode-light,[data-theme="light"],[data-color-scheme="light"]) {
+    --qx-foundation: #f5f6ff;
+    --qx-day-min: .64;
+  }
+  :is(main.main-surface, main:has(.composer-surface-chrome), [role="main"]:not(main *):has(.composer-surface-chrome)) {
+    --qx-image: __ART__;
+    --qx-shade: __SHADE__;
+    --qx-base: var(--qx-foundation, var(--color-token-bg-primary, var(--color-background-surface, var(--codex-base-surface, light-dark(#f5f6ff, #080e22)))));
+    --qx-glass: color-mix(in srgb, var(--qx-base) 84%, transparent);
+    --qx-veil: color-mix(in srgb, var(--qx-base) calc(100% * max(var(--qx-day-min, 0), var(--qx-shade))), transparent);
+    --qx-mask: linear-gradient(90deg, var(--qx-veil) 12%, var(--qx-veil) 40%, transparent 90%);
+    /* Keep her eyes clear of a centered code block. Negative free space
+       varies with the actual chat area, including an open sidebar. */
+    --qx-position: clamp(100%, calc(77% + min(9vw, 134px)), 0px) 16%;
+    background-color: var(--qx-base) !important;
+    background-image: var(--qx-mask), linear-gradient(var(--qx-veil), var(--qx-veil)), var(--qx-image) !important;
+    background-position: center, center, var(--qx-position) !important;
+    background-repeat: no-repeat !important;
+    background-size: 100% 100%, 100% 100%, cover !important;
+    background-attachment: scroll !important;
+
+    /* Let Codex draw its own text, buttons, editor and panels above the art. */
+    & :where([role="main"], [data-testid="conversation-turns"], [data-testid="thread-scroll-container"],
+             .bg-token-main-surface-primary:has(.composer-surface-chrome),
+             .bg-token-bg-primary:has([data-message-author-role]),
+             .bg-background-surface:has(.composer-surface-chrome)) {
+      background-color: transparent !important;
+    }
+    & :where(.composer-surface-chrome, .app-header-tint) {
+      background-color: var(--qx-glass) !important;
+      backdrop-filter: blur(18px);
+    }
+    & .composer-surface-chrome {
+      border-color: color-mix(in srgb, #ac94f8 43%, transparent) !important;
+      box-shadow: 0 10px 36px #09052626, inset 0 1px #b8b0ff20;
+    }
+    & :where([data-message-author-role="assistant"], [data-message-author-role="user"],
+             [data-testid="user-message"], [data-testid="assistant-message"],
+             .markdown:not([data-message-author-role] *), [data-testid="tool-call"]) {
+      background-color: color-mix(in srgb, var(--qx-base) 69%, transparent) !important;
+      border-radius: 10px;
+    }
+    & :where(pre, [data-testid="command-output"]) {
+      background-color: var(--qx-glass) !important;
+    }
+
+    /* The new-thread canvas can show the illustration at full brightness. */
+    &:has([data-testid="home-icon"]):not(:has([data-message-author-role])) {
+      --qx-shade: __HOME__;
+      --qx-position: clamp(100%, calc(77% + 1vw), 0px) 16%;
+      --qx-mask: linear-gradient(90deg, color-mix(in srgb, var(--qx-base) 52%, transparent), transparent 70%);
+    }
+  }
+  @media (max-aspect-ratio: 6/5) {
+    :is(main.main-surface, main:has(.composer-surface-chrome), [role="main"]:not(main *):has(.composer-surface-chrome)) {
+      &:has([data-testid="home-icon"]):not(:has([data-message-author-role])) {
+        --qx-position: clamp(100%, calc(77% + 3vw), 0px) 18%;
+      }
+    }
+  }
+}

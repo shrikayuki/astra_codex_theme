@@ -1,6 +1,6 @@
 {
   "name": "qunxing-codex",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "群星 · Codex 主题、互动龙娘桌宠与本地启动台",
   "private": true,
   "engines": {
@@ -17,6 +17,8 @@
     "demo:postcard": "node tools/postcard.cjs",
     "build:frames": "node tools/keyframes.cjs",
     "build:installer": "node tools/installer.cjs",
+    "build:wallpaper": "node tools/wallpaper.cjs",
+    "test:wallpaper": "node tests/wallpaper.cjs",
     "build:backdrop": "node tools/backdrop.cjs",
     "test:backdrop": "node tests/backdrop.cjs",
     "test:installer": "node tests/installer.cjs"

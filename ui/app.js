@@ -264,7 +264,7 @@ function palette(){
     <div class="color-chips">${chips.map(([label,hex])=>`<button data-color="${hex}" title="复制 ${hex}"><span style="background:${hex}"></span><small>${label}</small><code>${hex}</code></button>`).join('')}</div>
     <div class="split-title"><h3>导入桌面配色</h3>${osSelect()}</div>
     ${nativeGuide()}
-    <p class="small">原生主题码包含配色、字体和代码高亮。在「获取主题」下载 Windows 桌宠，即可让龙娘立绘随 Codex 窗口显示。</p>
+    <p class="small">原生主题码包含配色、字体和代码高亮。想让月上群星铺满 Codex 聊天界面，请在「壁纸画廊」下载 Windows 聊天壁纸。</p>
     ${nativeButtons()}`);
 }
 let galleryOffset=0,expandedArt=0;
@@ -292,6 +292,7 @@ function gallery(){
     <div id="user-wallpaper"></div>
     <div class="split-title"><h3>星海壁纸</h3><small>原尺寸 PNG</small></div>
     <div class="gallery wide-gallery">${group(false)}</div>
+    ${wallpaperPack()}
     <div class="split-title"><h3>舰长立绘</h3><small>透明 PNG · 点击爪印预览桌宠</small></div>
     <div class="gallery portrait-gallery">${group(true)}</div>
     <p class="small">立绘设为背景时会配上星空。下载的 PNG 保留原始尺寸和透明区域。</p>`);
@@ -353,9 +354,14 @@ function petPath(){
   const base=platform==='Windows'?'%USERPROFILE%\\.codex\\pets\\':'~/.codex/pets/';
   return base+currentPack().id;
 }
+function wallpaperPack(){
+  return `<div class="guide-entry qx-wallpaper"><b>月上群星 · Codex 原生聊天壁纸</b>
+    <p>先完全退出 Windows 商店版 Codex。解压后打开 Qunxing-Codex.exe，选择浓度，再点「启动 Codex」。使用本地调试管道，运行中请勿强制结束壁纸程序。</p>
+    <div class="buttons">${['x64','arm64'].map(arch=>`<a class="sub-btn" rel="noopener noreferrer" target="_blank" href="${KIT.release}/Qunxing-Wallpaper-${arch}.zip">${i('Download')}壁纸 ${arch==='x64'?'x64':'ARM64'}</a>`).join('')}</div></div>`;
+}
 function desktopPack(){
   return `<div class="guide-entry qx-roaming"><b>一只群星 · 随机播放 54 个动作</b>
-    <p>解压 Windows 版后双击 Qunxing.exe。回到 Codex 时右侧会出现月牙龙娘，右键桌宠可以调节背景浓度。若已显示原生桌宠，输入 <code>/pet</code> 隐藏她就只剩一只。</p>
+    <p>桌宠版已含聊天壁纸。解压后双击 Qunxing.exe 启动桌宠，右键可选「用龙娘壁纸打开 Codex」。输入 <code>/pet</code> 可隐藏原来的内置桌宠。</p>
     <div class="buttons">${['x64','arm64'].map(arch=>`<a class="sub-btn" rel="noopener noreferrer" target="_blank" href="${KIT.release}/Qunxing-Windows-${arch}.zip">${i('Download')}Windows ${arch==='x64'?'x64':'ARM64'}</a>`).join('')}</div></div>`;
 }
 function petPanel(){
@@ -403,7 +409,7 @@ function guide(){
       ${pickers()}${nativeGuide()}${nativeButtons()}
       <p class="small">导入只替换对应模式的外观。若当前版本没有「导入」，请在外观里手动填写配色页的颜色值。插画和桌宠请分别查看对应标签。</p>`,
     skin:`
-      ${desktopPack()}
+      ${wallpaperPack()}
       <h3>导入第三方主题管理器</h3>
       <p>下面是两个第三方主题管理器的素材包。任选与你现有工具匹配的格式，不需要同时安装。没有这些工具时可以直接用本地启动台欣赏完整画面。</p>
       <div class="guide-entry"><b>Codex Skin Switcher</b><p>在主题库中选「导入主题包」，选择下方 ZIP，再选「应用」。包内含横幅、背景、立绘和预览。</p>
@@ -457,6 +463,7 @@ function downloadPanel(){
       <div><span class="caption">QUNXING</span><h3>群星</h3><p><span>${colors.length} 套配色 · ${art.length} 幅画</span><span>${packs.length} 套精绘${petArt?' · 1 套原画':''}</span></p></div>
       ${offline?btn('安装指南','BookOpen','data-open="guide"','primary'):download('Qunxing-Codex.zip','下载完整包','primary')}
     </div>
+    ${wallpaperPack()}
     ${desktopPack()}
     <div class="qx-featured">${featuredPack(false)}${petArt?featuredPack(true):''}</div>
     <div class="split-title"><h3>原生主题码</h3>${osSelect()}</div>

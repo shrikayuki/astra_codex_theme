@@ -155,6 +155,8 @@ async function run(){
     await open('download');await validLinks();
     assert.deepEqual(await page.locator('.qx-roaming a').evaluateAll(links=>links.map(a=>a.href)),
       ['x64','arm64'].map(arch=>'https://github.com/shrikayuki/astra_codex_theme/releases/download/v'+require('../package.json').version+'/Qunxing-Windows-'+arch+'.zip'));
+    assert.deepEqual(await page.locator('.qx-wallpaper a').evaluateAll(links=>links.map(a=>a.href)),
+      ['x64','arm64'].map(arch=>'https://github.com/shrikayuki/astra_codex_theme/releases/download/v'+require('../package.json').version+'/Qunxing-Wallpaper-'+arch+'.zip'));
     const pending=page.waitForEvent('download');
     await click('[download][href="Qunxing-Codex.zip"]');
     const file=await pending;

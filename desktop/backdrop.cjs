@@ -46,7 +46,7 @@ function createBackdrop({file,platform=process.platform,start=spawn,exists=exist
       label,type:'radio',checked:value===id,click:() => {set(id);onChoice(id);}
     }));
     if (failed && value!=='off') items.push({type:'separator'},{label:'重新加载立绘',click:()=>set(value)});
-    return {label:'Codex 龙娘背景',submenu:items};
+    return {label:'右侧悬浮立绘',submenu:items};
   }
   return {set,menu,dispose(){closed=true;stop();}};
 }

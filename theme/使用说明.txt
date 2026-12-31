@@ -1,14 +1,18 @@
 群星  /  QUNXING
-Codex 主题包  4.1
+Codex 主题包  4.2
 
 先完整解压。想直接看到群星和星图，请双击 index.html。
 想让同一只群星自己做 54 个动作，请用 Windows 版群星桌宠。下载地址见下方，完整解压后双击 Qunxing.exe。
-Windows x64    https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/Qunxing-Windows-x64.zip
-Windows ARM64  https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.1.0/Qunxing-Windows-arm64.zip
+Windows x64    https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Windows-x64.zip
+Windows ARM64  https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Windows-arm64.zip
 
 打开后自动随机播放，每轮完整播过 54 个动作再重新打乱。右键可暂停、切换画风或关闭随机动作。若之前在 Codex 里显示了原生桌宠，在 Codex 里输入 /pet 隐藏旧桌宠即可。画风选「精绘 54」可播放全部动作。
-切回 Windows 版 Codex 主窗口时，月牙上的群星会以半透明立绘显示在右侧。右键桌宠 → Codex 龙娘背景，可调整浓度或关闭。退出群星后立绘随之消失。
-这层立绘让鼠标点击穿过，不读取窗口内容。原生主题码只用于配色、字体和语法高亮。安装原生九状态桌宠也不会启用随机模式。
+在 Windows 的原生聊天界面铺满月上群星壁纸
+先保存工作并完全退出 Microsoft Store 版 Codex。双击桌宠包内的 Qunxing-Codex.exe，或右键桌宠 → 用龙娘壁纸打开 Codex。选择浓度并点「启动 Codex」。系统托盘里可切换淡雅、标准、鲜明或关闭壁纸。建议搭配深色外观。
+程序使用 Electron 私有调试管道添加内置 CSS，不开放调试端口，不修改客户端文件。请勿强行结束壁纸程序，否则 Codex 也可能退出。要恢复原界面，可关闭壁纸或正常退出 Codex 后使用原快捷方式启动。项目没有代码签名，兼容性取决于客户端版本和组织策略。
+只要壁纸可以下载精简版
+Windows x64    https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Wallpaper-x64.zip
+Windows ARM64  https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.2.0/Qunxing-Wallpaper-arm64.zip
 
 一、给 Codex 桌面版换色
 
