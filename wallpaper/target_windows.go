@@ -27,6 +27,7 @@ type tracker struct {
 	pid    uint32
 	ok     bool
 	until  time.Time
+	dpi    int
 }
 
 // Query the executable name of this single foreground candidate. No process
@@ -96,7 +97,7 @@ func (t *tracker) matches(hwnd uintptr) bool {
 		return false
 	}
 	if hwnd != t.window || pid != t.pid || time.Now().After(t.until) {
-		*t = tracker{hwnd, pid, matchImage(pid, cls), time.Now().Add(2 * time.Second)}
+		*t = tracker{window: hwnd, pid: pid, ok: matchImage(pid, cls), until: time.Now().Add(2 * time.Second)}
 	}
 	return t.ok
 }
@@ -122,5 +123,6 @@ func (t *tracker) target() (uintptr, box, bool) {
 	if dpi == 0 {
 		dpi = 96
 	}
-	return hwnd, client, usable(client, int(dpi))
+	t.dpi = int(dpi)
+	return hwnd, client, usable(client, t.dpi)
 }

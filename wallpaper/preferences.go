@@ -9,6 +9,8 @@ import (
 type preferences struct {
 	Level                          int
 	Size                           int
+	Sound                          int
+	PlainSky                       bool
 	Hidden, Original, Paused, Keep bool
 }
 
@@ -25,6 +27,9 @@ func validPreferences(s preferences) preferences {
 	if s.Level < 0 || s.Level > 3 {
 		s.Level = 1
 	}
+	if s.Sound < 0 || s.Sound >= len(soundLabels) {
+		s.Sound = soundSoft
+	}
 	for _, n := range petSizes {
 		if s.Size == n {
 			return s
@@ -34,7 +39,9 @@ func validPreferences(s preferences) preferences {
 	return s
 }
 func loadPreferences() preferences {
-	fallback := preferences{Level: 1, Size: 100}
+	// Overlay old files onto these defaults so an explicit mute (0)
+	// remains distinct from a version that predates interaction sounds.
+	fallback := preferences{Level: 1, Size: 100, Sound: soundSoft}
 	file := preferenceFile()
 	if info, err := os.Lstat(file); err != nil || !info.Mode().IsRegular() || info.Size() > 2048 {
 		return fallback
@@ -47,7 +54,7 @@ func loadPreferences() preferences {
 	return validPreferences(p)
 }
 
-// Store display choices only. No target path, arguments, window metadata,
+// Store appearance and audio choices only. No target path, arguments, window metadata,
 // account details or conversation content are saved.
 func (s preferences) save() {
 	path := preferenceFile()

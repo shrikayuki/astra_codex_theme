@@ -191,7 +191,7 @@ func (p *player) refresh(t *page) {
 }
 func (p *player) change(level string) {
 	switch level {
-	case "off", "light", "standard", "bright":
+	case "off", "light", "standard", "bright", "plain-light", "plain-standard", "plain-bright":
 		p.level = level
 		for _, t := range p.pages {
 			if t.wait == 0 && (!t.ready || t.retry > 2) {
@@ -325,7 +325,7 @@ func (p *player) receive(m event) {
 					return
 				}
 				t.verifyAt = time.Time{}
-				p.report("已核对内嵌样式 · " + map[string]string{"standard": "标准", "bright": "鲜明", "light": "淡雅"}[t.applied])
+				p.report("已核对内嵌样式 · " + map[string]string{"standard": "标准", "bright": "鲜明", "light": "淡雅"}[strings.TrimPrefix(t.applied, "plain-")])
 			}
 			return
 		}

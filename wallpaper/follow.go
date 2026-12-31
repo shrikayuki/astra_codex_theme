@@ -106,21 +106,27 @@ func ramp(i, a, b int) int {
 
 // The chat column has a low opacity ceiling. Fine text and composer controls
 // stay readable. The mask is geometric: no screen capture or UI inspection.
-func renderSky(src pixels, w, h int, dst []byte) {
+func renderSky(src pixels, w, h, dpi int, dst []byte) {
+	if dpi < 72 || dpi > 768 {
+		dpi = 96
+	}
+	// On a small window the conversation reaches farther into the portrait.
+	// Lower its opacity ceiling and soften the hair behind right-aligned prompts.
+	right := 93 + 110*ramp(w*96/dpi, 690, 1280)/256
 	xs := make([]sample, w)
 	mask := make([]int, w)
 	composer := make([]int, w)
 	for x := range w {
 		xs[x] = skyX(x, w, h, src)
-		mask[x] = 52 + 203*ramp(x, w*69/100, w*87/100)/256
-		composer[x] = ramp(x, w*14/100, w*25/100) * (256 - ramp(x, w*78/100, w*93/100)) / 256
+		mask[x] = 52 + right*ramp(x, w*70/100, w*90/100)/256
+		composer[x] = ramp(x, w*14/100, w*25/100) * (256 - ramp(x, w*83/100, w*96/100)) / 256
 		if x < w/5 {
 			mask[x] = 25 + 27*ramp(x, 0, w/5)/256
 		}
 	}
 	for y := range h {
 		v := axis(y, h, src.h, 4*src.w)
-		top := 110 + 146*ramp(y, 0, h*9/100)/256
+		top := 68 + 188*ramp(y, h*5/100, h*24/100)/256
 		bottom := ramp(y, h*71/100, h*88/100)
 		rim := ramp(y, h*92/100, h)
 		for x, u := range xs {

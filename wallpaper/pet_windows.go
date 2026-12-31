@@ -23,6 +23,7 @@ type petWindow struct {
 	menu              func()
 	err               error
 	player            petPlayer
+	sound             petSound
 	percent           int
 	relayout          bool
 	stage             image.Rectangle
@@ -63,6 +64,7 @@ func newPetWindow(onMenu func()) (*petWindow, error) {
 	}
 	p := &petWindow{hwnd: hwnd, menu: onMenu, percent: 100, relayout: true, slot: -1}
 	p.player.reset(false)
+	p.sound.send = desktopSounds.post
 	petLive = p
 	return p, nil
 }
@@ -72,6 +74,7 @@ func (p *petWindow) close() {
 		return
 	}
 	p.hide()
+	p.sound.selectVolume(0)
 	petLive = nil
 	uiUser.NewProc("DestroyWindow").Call(p.hwnd)
 	p.hwnd = 0
@@ -246,12 +249,28 @@ func (p *petWindow) move() {
 	if !ok {
 		return
 	}
+	p.moveTo(pos)
+}
+
+func (p *petWindow) moveTo(pos image.Point) {
 	delta := pos.Sub(p.down)
-	if delta.X*delta.X+delta.Y*delta.Y >= 16 {
+	if !p.dragging && delta.X*delta.X+delta.Y*delta.Y >= 16 {
 		p.dragging = true
+		p.sound.react("flutter", time.Now())
 	}
 	if p.dragging {
 		p.stage = p.initial.Add(delta)
+	}
+}
+
+func (p *petWindow) drop(tapAllowed bool) {
+	dragged := p.dragging
+	p.release()
+	if dragged {
+		p.sound.react("land", time.Now())
+	} else if tapAllowed {
+		p.play(0)
+		p.sound.react("tap", time.Now())
 	}
 }
 
@@ -280,7 +299,7 @@ func petProc(hwnd uintptr, msg uint32, w, l uintptr) uintptr {
 		case 0x200: // WM_MOUSEMOVE
 			if p.pressed {
 				if w&1 == 0 {
-					p.release()
+					p.drop(false)
 				} else {
 					p.move()
 				}
@@ -289,11 +308,7 @@ func petProc(hwnd uintptr, msg uint32, w, l uintptr) uintptr {
 		case 0x202: // WM_LBUTTONUP
 			if p.pressed {
 				p.move()
-				tap := !p.dragging
-				p.release()
-				if tap {
-					p.play(0)
-				}
+				p.drop(true)
 			}
 			return 0
 		case 0x205: // WM_RBUTTONUP

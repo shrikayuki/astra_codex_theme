@@ -355,14 +355,14 @@ function petPath(){
   return base+currentPack().id;
 }
 function desktopPack(){
-  return `<div class="guide-entry qx-roaming"><b>Windows 自动陪伴 · 月上群星</b>
+  return `<div class="guide-entry qx-roaming"><b>Windows 自动陪伴 · 星轨界面</b>
     <p>解压到固定文件夹，双击 <code>Qunxing.exe</code> →「鲜明」→「开启自动陪伴」。</p>
-    <p>照常打开原版 Codex 或切回原窗口，无需重启。Codex 在前台时，透明随窗图层会铺满窗口，鼠标点击可穿透壁纸。龙娘会随机播放 54 个精绘动作。</p>
+    <p>照常打开原版 Codex 或切回原窗口，无需重启。Codex 在前台时，透明随窗图层会铺满窗口，鼠标点击可穿透壁纸。龙娘会随机播放 54 个精绘动作。点「星轨界面」开关星图与光轨，点「互动音效」切换音量。摸头、拖放、点播时会发声，待机时保持安静。</p>
     <div class="buttons">${['x64','arm64'].map(arch=>`<a class="sub-btn" rel="noopener noreferrer" target="_blank" href="${KIT.release}/Qunxing-Windows-${arch}.zip">${i('Download')}Windows ${arch==='x64'?'x64':'ARM64'}</a>`).join('')}</div>
     <details><summary>登录启动、显示状态与内嵌模式</summary>
       <p>开启后，当前用户的「启动」文件夹会出现群星快捷方式。下次登录时群星在托盘等待，不会代开 Codex。只想试用可选「仅本次」。</p>
       <p>左键点托盘图标查看最近的显示状态。右键可选「召回桌宠」。选择「关闭自动陪伴」会移除快捷方式。输入 <code>/pet</code> 可隐藏 Codex 自带桌宠。</p>
-      <p>想把图放在文字下方，可先保存工作并完全退出商店版 Codex，再手动选「试用内嵌壁纸（需重开 Codex）」。此模式仅本次使用高权限的本机 Electron 私有调试管道，请勿强行结束群星。</p>
+      <p>想把图放在文字下方，给会话、侧栏和输入框加上星轨样式，可先保存工作并完全退出商店版 Codex，再手动选「试用内嵌壁纸（需重开 Codex）」。此模式仅本次使用高权限的本机 Electron 私有调试管道，请勿强行结束群星。</p>
     </details></div>`;
 }
 function petPanel(){

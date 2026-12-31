@@ -21,7 +21,7 @@ const (
 	uiTrayEvent = 0x8001
 	uiRecall    = 0x8002
 	uiWidth     = 548
-	uiHeight    = 470
+	uiHeight    = 526
 	// GDI COLORREF values are BGR.
 	uiNight = 0x26180f
 	uiText  = 0xfff7f3
@@ -103,7 +103,7 @@ type uiPanel struct {
 	hwnd, instance, icon, brush, taskbarCreated uintptr
 	dpi                                         int
 	titleFont, bodyFont, labelFont              uintptr
-	buttons                                     [7]uintptr
+	buttons                                     [9]uintptr
 	lines                                       [4]uintptr
 	pixels                                      []byte
 	width, height                               int
@@ -186,13 +186,18 @@ func (p *uiPanel) paint() {
 	}
 	label(28, p.labelFont, uiLilac, "Q U N X I N G   /   C O D E X")
 	label(59, p.titleFont, uiText, "月上群星")
-	label(111, p.bodyFont, uiText, "随原版 Codex 打开 · 54 个精绘动作")
+	label(111, p.bodyFont, uiText, "星轨界面  ·  54 个动作  ·  8 种音效")
 	label(190, p.labelFont, uiLilac, "壁纸浓度")
 }
 
 func (p *uiPanel) drawButton(i int, item *uiItem) {
 	caption := p.buttonLabel(i)
 	bg, fg := uintptr(0x453026), uintptr(uiText)
+	if i == 7 && !p.prefs.PlainSky {
+		bg, fg = 0x543334, 0xffe2d2
+	} else if i == 8 && p.prefs.Sound > 0 {
+		bg, fg = 0x493725, 0xffefab
+	}
 	if i == p.choice || i == 5 {
 		bg, fg = uiLilac, uiNight
 	}
@@ -231,6 +236,12 @@ func (p *uiPanel) buttonLabel(i int) string {
 		return "仅本次"
 	case i == 6:
 		return "更多设置"
+	case i == 7 && p.prefs.PlainSky:
+		return "星轨界面   ·   关"
+	case i == 7:
+		return "星轨界面   ·   开"
+	case i == 8:
+		return "互动音效   ·   " + soundLabels[p.prefs.Sound]
 	case p.shortcut == linked:
 		return "收起到托盘"
 	default:
@@ -245,7 +256,7 @@ func (p *uiPanel) createControls() bool {
 	}
 	p.titleFont, p.bodyFont, p.labelFont = p.font(34, 700), p.font(14, 400), p.font(15, 600)
 	for i := range p.lines {
-		line := create("STATIC", "", 0x80|0x4000, uintptr(30+i), 28, []int{280, 307, 337, 362}[i], 492, 22)
+		line := create("STATIC", "", 0x80|0x4000, uintptr(30+i), 28, []int{336, 363, 393, 418}[i], 492, 22)
 		if line == 0 {
 			return false
 		}
@@ -256,11 +267,13 @@ func (p *uiPanel) createControls() bool {
 		x, y, w, h := 28+i*126, 222, 114, 38
 		switch i {
 		case 4:
-			x, y, w, h = 28, 401, 132, 43
+			x, y, w, h = 28, 457, 132, 43
 		case 5:
-			x, y, w, h = 172, 401, 226, 43
+			x, y, w, h = 172, 457, 226, 43
 		case 6:
-			x, y, w, h = 410, 401, 110, 43
+			x, y, w, h = 410, 457, 110, 43
+		case 7, 8:
+			x, y, w, h = 28+(i-7)*252, 276, 240, 39
 		}
 		b := create("BUTTON", p.buttonLabel(i), 0x1000b, uintptr(10+i), x, y, w, h)
 		if b == 0 {
@@ -275,7 +288,7 @@ func uiSet(hwnd uintptr, text string) {
 	uiUser.NewProc("SetWindowTextW").Call(hwnd, uintptr(unsafe.Pointer(uiString(text))))
 }
 func (p *uiPanel) refreshText() {
-	intro, detail := "照常打开 Codex，龙娘壁纸和桌宠会跟着窗口一起出现。", "壁纸使用可穿透的随窗图层，切到其他应用时自动收起。"
+	intro, detail := "照常打开 Codex 就能看到龙娘。点「互动音效」可切换音量。", "壁纸使用可穿透的随窗图层，切到其他应用时自动收起。"
 	tip, action := "「开启自动陪伴」会在当前用户的启动文件夹添加快捷方式。", "下次登录时群星会在托盘等待。请保留解压目录。"
 	if p.enabled {
 		intro = "随窗陪伴已就绪 · 点原来的 Codex 图标即可"
@@ -306,7 +319,7 @@ func (p *uiPanel) refreshText() {
 	for i, text := range []string{intro, detail, tip, action} {
 		uiSet(p.lines[i], text)
 	}
-	for _, i := range []int{4, 5, 6} {
+	for _, i := range []int{4, 5, 6, 7, 8} {
 		uiSet(p.buttons[i], p.buttonLabel(i))
 		uiUser.NewProc("InvalidateRect").Call(p.buttons[i], 0, 0)
 	}
@@ -415,7 +428,23 @@ func (p *uiPanel) action(index int) {
 		}
 	case index == 6:
 		p.popup()
+		p.refreshText()
+	case index == 7:
+		p.toggleOrbit()
+	case index == 8:
+		p.menuChoice(uintptr(40 + (p.prefs.Sound+1)%len(soundLabels)))
+		p.refreshText()
 	}
+}
+
+func (p *uiPanel) toggleOrbit() {
+	p.prefs.PlainSky = !p.prefs.PlainSky
+	p.prefs.save()
+	p.sky.plain = p.prefs.PlainSky
+	if p.native {
+		p.sendLevel(uiModes[p.choice])
+	}
+	p.refreshText()
 }
 
 func (p *uiPanel) sendLevel(level string) {
@@ -425,6 +454,9 @@ func (p *uiPanel) sendLevel(level string) {
 	select {
 	case <-p.levels:
 	default:
+	}
+	if level != "off" && p.prefs.PlainSky {
+		level = "plain-" + level
 	}
 	p.levels <- level
 }
@@ -521,6 +553,9 @@ func (p *uiPanel) poll() {
 	}
 	showSky := ok && strength(p.choice) > 0 && !(p.confirmed && p.native)
 	initial := !p.sky.shown || p.sky.target != hwnd
+	if ok {
+		p.sky.dpi = p.track.dpi
+	}
 	if !showSky {
 		p.sky.hide()
 	} else if !p.sky.show(hwnd, b, strength(p.choice)) {
@@ -590,14 +625,14 @@ func uiProc(window uintptr, code uint32, w, l uintptr) uintptr {
 		uiGDI.NewProc("SetTextColor").Call(w, color)
 		return p.brush
 	case 0x2b: // WM_DRAWITEM. Copy the system-provided DRAWITEMSTRUCT.
-		if l != 0 && w >= 10 && w < 17 {
+		if l != 0 && w >= 10 && w < 10+uintptr(len(p.buttons)) {
 			var item uiItem
 			uiKernel.NewProc("RtlMoveMemory").Call(uintptr(unsafe.Pointer(&item)), l, unsafe.Sizeof(item))
 			p.drawButton(int(w-10), &item)
 			return 1
 		}
-	case 0x111: // WM_COMMAND from one of the seven buttons, BN_CLICKED only
-		if w >= 10 && w < 17 && l != 0 && l == p.buttons[w-10] {
+	case 0x111: // WM_COMMAND from a panel button, BN_CLICKED only
+		if w >= 10 && w < 10+uintptr(len(p.buttons)) && l != 0 && l == p.buttons[w-10] {
 			p.action(int(w - 10))
 		}
 		return 0
@@ -695,11 +730,12 @@ func (p *uiPanel) open() bool {
 	if err != nil {
 		return false
 	}
-	p.sky = overlay{art: image}
+	p.sky = overlay{art: image, plain: p.prefs.PlainSky}
 	p.pet, err = newPetWindow(p.popup)
 	if err != nil {
 		return false
 	}
+	p.pet.sound.volume = p.prefs.Sound
 	p.pet.setSize(p.prefs.Size)
 	p.pet.setOriginal(p.prefs.Original)
 	p.pet.setPaused(p.prefs.Paused)

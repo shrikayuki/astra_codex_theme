@@ -93,7 +93,7 @@ func TestFollowRender(t *testing.T) {
 	for _, size := range []image.Point{{1280, 720}, {390, 740}, {2560, 720}} {
 		w, h := size.X, size.Y
 		frame := image.NewRGBA(image.Rect(0, 0, w, h))
-		renderSky(src, w, h, frame.Pix)
+		renderSky(src, w, h, 96, frame.Pix)
 		for i := 0; i < len(frame.Pix); i += 4 {
 			p := frame.Pix[i : i+4]
 			if p[3] == 0 || max(p[0], p[1], p[2]) > p[3] {
@@ -111,15 +111,19 @@ func TestFollowRender(t *testing.T) {
 		}
 		alpha := func(x, y int) uint32 { _, _, _, a := pic.At(x*w/100, y*h/100).RGBA(); return a >> 8 }
 		if alpha(0, 50) >= alpha(50, 50) || alpha(50, 50) > 60 || alpha(50, 90) >= alpha(50, 50) ||
-			alpha(50, 99) <= alpha(50, 90) || alpha(90, 50) != 255 || alpha(90, 0) >= alpha(90, 50) {
+			alpha(50, 99) <= alpha(50, 90) || alpha(90, 50) < 145 || alpha(90, 0) >= alpha(90, 50) ||
+			(w >= 1280 && alpha(90, 50) != 255) || (w <= 690 && alpha(90, 50) > 145) ||
+			alpha(82, 13) > 133 {
 			t.Fatalf("%v: lost the sidebar, chat, composer or toolbar mask", size)
 		}
 		// A valid background needs visible artwork, even with correct alpha.
 		var bright int
 		for y := h / 12; y < h*2/3; y += 3 {
 			for x := w * 7 / 10; x < w; x += 3 {
-				r, g, b, _ := pic.At(x, y).RGBA()
-				if min(r, g, b) > 120*257 {
+				// RGBA reports premultiplied values. Check the color of the
+				// hair separately from the narrow-window opacity cap.
+				r, g, b, a := pic.At(x, y).RGBA()
+				if a > 96*257 && min(r, g, b)*255 > 120*a {
 					bright++
 				}
 			}
@@ -146,7 +150,7 @@ func TestFollowPreferences(t *testing.T) {
 	if rel, err := filepath.Rel(root, path); err != nil || !filepath.IsLocal(rel) || filepath.Base(path) != "appearance.json" {
 		t.Fatal("preferences outside isolated directory")
 	}
-	fallback := preferences{Level: 1, Size: 100}
+	fallback := preferences{Level: 1, Size: 100, Sound: soundSoft}
 	expect := func(want preferences) {
 		t.Helper()
 		if got := loadPreferences(); got != want {
@@ -159,11 +163,16 @@ func TestFollowPreferences(t *testing.T) {
 		p.save()
 		expect(p)
 	}
+	for volume := range soundLabels {
+		p := preferences{Level: 2, Size: 125, Sound: volume, PlainSky: true}
+		p.save()
+		expect(p)
+	}
 	entries, err := os.ReadDir(filepath.Dir(path))
 	if err != nil || len(entries) != 1 || entries[0].Name() != filepath.Base(path) {
 		t.Fatalf("temporary files left: %v (%v)", entries, err)
 	}
-	for _, p := range []preferences{{Level: -1, Size: 0}, {Level: 4, Size: 300}} {
+	for _, p := range []preferences{{Level: -1, Size: 0, Sound: -1}, {Level: 4, Size: 300, Sound: 4}} {
 		p.save()
 		expect(fallback)
 	}
@@ -174,7 +183,9 @@ func TestFollowPreferences(t *testing.T) {
 		}
 	}
 	write(`{"Hidden":true}`)
-	expect(preferences{Level: 1, Size: 100, Hidden: true})
+	expect(preferences{Level: 1, Size: 100, Hidden: true, Sound: soundSoft})
+	write(`{"Level":2,"Size":150,"Original":true,"Keep":true}`)
+	expect(preferences{Level: 2, Size: 150, Original: true, Keep: true, Sound: soundSoft})
 	write(`{"Level":0,"Size":150,"Paused":"yes"}`)
 	expect(fallback)
 	write(`{"Level":2}` + strings.Repeat(" ", 2048))

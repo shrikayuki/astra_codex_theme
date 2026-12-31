@@ -49,6 +49,7 @@ func (p *uiPanel) popup() {
 	for i, label := range uiLabels {
 		item(wall, uintptr(10+i), label, p.choice == i)
 	}
+	item(menu, 14, "星轨界面", !p.prefs.PlainSky)
 	if p.child == nil {
 		item(menu, 15, "试用内嵌壁纸（需重开 Codex）…", false)
 	} else if p.native {
@@ -66,6 +67,10 @@ func (p *uiPanel) popup() {
 	size := sub(menu, "桌宠大小")
 	for i, n := range petSizes {
 		item(size, uintptr(30+i), strconv.Itoa(n)+"%", p.prefs.Size == n)
+	}
+	sound := sub(menu, "互动音效")
+	for i, label := range soundLabels {
+		item(sound, uintptr(40+i), label, p.prefs.Sound == i)
 	}
 	actions := sub(menu, "点播动作")
 	group := actions
@@ -92,6 +97,10 @@ func (p *uiPanel) popup() {
 	uiUser.NewProc("SetForegroundWindow").Call(p.hwnd)
 	selected, _, _ := uiUser.NewProc("TrackPopupMenu").Call(menu, 0x102, uintptr(pt[0]), uintptr(pt[1]), 0, p.hwnd, 0)
 	uiUser.NewProc("PostMessageW").Call(p.hwnd, 0, 0, 0)
+	p.menuChoice(selected)
+}
+
+func (p *uiPanel) menuChoice(selected uintptr) {
 	switch {
 	case selected == 1 || selected == 3:
 		p.restore()
@@ -101,6 +110,9 @@ func (p *uiPanel) popup() {
 		return
 	case selected >= 10 && selected <= 13:
 		p.choose(int(selected) - 10)
+		return
+	case selected == 14:
+		p.toggleOrbit()
 		return
 	case selected == 15:
 		p.launch()
@@ -127,7 +139,11 @@ func (p *uiPanel) popup() {
 	case selected == 22:
 		p.prefs.Hidden = false
 		p.pet.resetPosition()
+		p.pet.sound.react("welcome", time.Now())
 	case selected == 23 || selected == 24:
+		if p.prefs.Original != (selected == 24) {
+			p.pet.sound.react("choose", time.Now())
+		}
 		p.prefs.Original = selected == 24
 		p.prefs.Hidden = false
 		p.pet.setOriginal(p.prefs.Original)
@@ -136,10 +152,19 @@ func (p *uiPanel) popup() {
 	case selected >= 30 && int(selected) < 30+len(petSizes):
 		p.prefs.Size = petSizes[selected-30]
 		p.pet.setSize(p.prefs.Size)
-	case selected >= 100 && selected < 154:
+	case selected >= 40 && selected < 40+uintptr(len(soundLabels)):
+		p.prefs.Sound = int(selected) - 40
+		p.pet.sound.selectVolume(p.prefs.Sound)
+	case selected >= 100 && selected < 100+petMoves:
+		index := int(selected) - 100
+		cue := actionSound(p.prefs.Original, index)
+		if cue == "" {
+			return
+		}
 		p.prefs.Hidden = false
 		p.prefs.Paused = false
-		p.pet.play(int(selected) - 100)
+		p.pet.play(index)
+		p.pet.sound.react(cue, time.Now())
 	case selected == 99:
 		p.exit()
 		return

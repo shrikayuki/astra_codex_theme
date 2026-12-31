@@ -4,6 +4,13 @@ const path=require('node:path');
 const {runtime}=require('./room.cjs');
 const {sprites,license}=require('../ui/art.cjs');
 const read=name=>fs.readFileSync(path.join(__dirname,'../ui',name),'utf8');
+const soundNames=['pat','bubble','flutter','land','purr','stardust','choose','welcome'];
+function clips(){
+ return Object.fromEntries(soundNames.map(name=>{
+   const wav=fs.readFileSync(path.join(__dirname,'../sounds',name+'.wav'));
+   return [name,'data:audio/wav;base64,'+wav.toString('base64')];
+ }));
+}
 // Both the offline launcher and the isolated desktop window draw the same
 // artwork, highlights and props as the 192x208 native cells.
 function engine(){
@@ -11,6 +18,7 @@ function engine(){
  'use strict';
  ${runtime(false)}
  ${read('room/canvas.js')}
+ const sounds=${JSON.stringify(clips())};
  const library=loadModule('catalog').packs.flatMap(p=>p.actions);
  const {pose}=loadModule('moves');
  const {createShuffle}=loadModule('shuffle');
@@ -20,7 +28,7 @@ function engine(){
    const drawFrame=createSurface(canvas);
    if(!drawFrame)throw Error('此浏览器不支持 Canvas 2D，请升级浏览器。');
    const painted=portraitRenderer(canvas,drawFrame);
-   return {createShuffle,actions:library,painted:loadModule('painted').petArt.actions,drawArt:painted.draw,draw(n,t){
+   return {sounds,createShuffle,actions:library,painted:loadModule('painted').petArt.actions,drawArt:painted.draw,draw(n,t){
       if(!Number.isInteger(n)||n<0||n>=library.length||!Number.isFinite(t))return;
       painted.drawMove(pose(Math.floor(n/9),n%9,t));
    }};

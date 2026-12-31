@@ -2,15 +2,28 @@
 
 # 群星 · Codex 龙娘主题
 
-一只银发紫瞳的龙娘，54 个精绘动作，一张铺满窗口的「月上群星」。
+v4.4.0　·　星轨界面　·　8 种互动音效　·　54 个精绘动作
 
-**[下载 Windows x64][win]**　·　[Windows ARM64][arm]　·　[全部下载与更新记录][release]
+**[下载 Windows x64][win]**　·　[Windows ARM64][arm]　·　**[下载星轨试听页][listen]**　·　[更新记录][release]
 
 </div>
 
-![月上群星随窗壁纸与左下角正在被摸头的群星桌宠](docs/showcase/follow.webp)
+![星轨内嵌模式的模拟对话，侧栏星图、选中会话的金星、发光输入框和右侧龙娘](docs/showcase/wallpaper-chat.webp)
 
-<sub>效果实测来自 Wine 中的 Windows x64 程序。底层窗口使用 Electron 渲染的示例对话，未连接真实账户。实际效果会随 Codex 版本、窗口比例和配色变化。</sub>
+<sub>上图为可选内嵌模式在 Electron 示例页中的渲染。日常自动模式使用独立随窗图层，实测效果见下图。两者都未连接真实账户。</sub>
+
+**先摸摸她的龙角。** 保存[星轨试听页][listen]，用浏览器打开即可。选左侧八种声音，试试龙娘的不同动作，或切换深浅外观。页面只在本地演示，不会安装或更改 Codex。
+
+| 星轨界面 | 在哪里开启 | 能看到什么 |
+| --- | --- | --- |
+| **随窗** | 首次开启自动陪伴，之后直接打开原版 Codex | 窗口上下的紫晶光轨、左侧星盘和桌宠。窄窗口自动收起星盘，文字区的壁纸淡化。 |
+| **内嵌** | 先保存工作并退出商店版 Codex，再从[托盘手动开启](#内嵌模式) | 侧栏选中行亮起金星，用户消息、回复和代码块分层显示。输入框聚焦时亮起蓝紫光边，发送按钮带渐变。 |
+
+两种模式共用 **星轨界面** 开关，关闭后只保留壁纸。内嵌样式会跟随 Codex 深浅配色。[浅色预览](docs/showcase/orbit-light.webp) · [输入框聚焦](docs/showcase/orbit-focus.webp)
+
+![自动陪伴模式的实际窗口装饰、月上群星与左下角的摸头动作](docs/showcase/follow.webp)
+
+<sub>随窗效果来自 Wine 中运行的 Windows x64 程序，底层为模拟对话窗口。未在实体 Windows 客户端上验证。实际效果会随窗口尺寸、配色和 Codex 版本变化。</sub>
 
 ## 第一次设置，之后照常打开 Codex
 
@@ -26,7 +39,17 @@
 
 **壁纸怎样显示？** Codex 的原生配色码不包含背景图。日常模式用独立的半透明图层覆盖前台 Codex 窗口，鼠标能穿透壁纸。右侧的龙娘最清晰，正文和输入区上方较淡。无需管理员权限或调试连接，不改 Codex 安装文件和快捷方式，不截屏，也不读取聊天内容。
 
-## 和她互动
+## 八种声音，只有互动时才会响
+
+| 动作 | 听到的声音 |
+| --- | --- |
+| 轻点龙娘 | 水滴轻啾、双泡泡、小颤音三种反馈轮换 |
+| 拖起和放下 | 一阵轻轻的扑翅声，落地时弹一下 |
+| 点播、切换画风、召回 | 短促按键音、星屑铃或三音招呼 |
+
+Windows 版默认为 **轻柔**。点击面板里的「互动音效」循环切换，或右键桌宠 → **互动音效** 直接选择「静音、轻柔、标准、响亮」。非静音档会试听一次，设置自动保存，不改变系统音量。打字、启动、切换窗口和随机轮播时保持安静。Linux 桌宠和离线启动台保留原来的音效开关，默认静音。
+
+## 一只龙娘，54 个动作
 
 <img align="right" width="180" alt="同一只群星挥手、摸头、喝奶茶、抱心和打盹" src="docs/showcase/shuffle.webp">
 
@@ -51,10 +74,9 @@
 | 重新登录后没有托盘图标 | 检查托盘折叠区和 Windows「设置 → 应用 → 启动」。若移动过文件夹，在新位置重新开启自动陪伴。 |
 | 想停用或卸载 | 选 **关闭自动陪伴** 移除登录启动项，然后关闭面板并删除解压目录。「退出群星」只退出本次。 |
 
-显示偏好在 `%APPDATA%\Qunxing-Codex\appearance.json`。如需反馈，提供群星面板状态、Windows 与 Codex 版本即可，无须发送聊天记录。
+音量、界面与桌宠偏好在 `%APPDATA%\Qunxing-Codex\appearance.json`。如需反馈，提供群星面板状态、Windows 与 Codex 版本即可，无须发送聊天记录。
 
-<details>
-<summary><b>可选 · 把壁纸放在聊天文字下方</b></summary>
+## 内嵌模式
 
 先保存工作，等任务结束并正常退出 Microsoft Store 版 Codex。右键群星托盘图标，选「试用内嵌壁纸（需重开 Codex）」，阅读提示后确认。该模式仅本次生效，通过权限较高的本机 Electron 私有调试管道启动 Codex，添加内置样式，不开放网络调试端口。
 
@@ -62,9 +84,7 @@
 
 **请先正常退出 Codex，再退出群星。** 在内嵌模式下强制结束群星可能使 Codex 一同退出。
 
-[内嵌样式示例，使用 Electron 测试页面](docs/showcase/wallpaper-chat.webp) · [Windows 完整说明](wallpaper/使用说明.txt)
-
-</details>
+[Windows 完整说明](wallpaper/使用说明.txt)
 
 ## 其他下载
 
@@ -87,6 +107,8 @@ npm run build
 npm test
 npm run build:wallpaper
 npm run test:wallpaper
+node tools/orbit-preview.cjs
+node tests/orbit-preview.cjs
 ```
 
 - Windows 的 x64、ARM64 产物位于 `dist/`，离线包位于 `dist/site/`。Windows 测试会重新编译并核对两套归档、程序图标和内置素材。
@@ -95,15 +117,16 @@ npm run test:wallpaper
 
 ## 致谢
 
-界面与桌宠交互参考 [Antigravity Hakimi Theme](https://github.com/hillarybeasley8876-dot/antigravity-hakimi-theme)。角色立绘使用 AI 辅助绘制。图标来自 [Lucide](https://lucide.dev/)，浏览器导出使用 [JSZip](https://stuk.github.io/jszip/)，Windows 端使用 [Go Image](https://pkg.go.dev/golang.org/x/image/webp) 解码插画。
+界面与桌宠交互参考 [Antigravity Hakimi Theme](https://github.com/hillarybeasley8876-dot/antigravity-hakimi-theme)。角色立绘使用 AI 辅助绘制。互动音效由 Sound 生成素材，经剪辑、混音和音量匹配，随应用离线播放。图标来自 [Lucide](https://lucide.dev/)，浏览器导出使用 [JSZip](https://stuk.github.io/jszip/)，Windows 端使用 [Go Image](https://pkg.go.dev/golang.org/x/image/webp) 解码插画。
 
 [Codex 外观说明](https://learn.chatgpt.com/docs/reference/settings#appearance) · [Codex 桌宠说明](https://learn.chatgpt.com/docs/pets) · [命令钩子](https://learn.chatgpt.com/docs/hooks) · [Codex Skin Switcher](https://github.com/bytefer/codex-skin-switcher) · [Codex Themes Desktop](https://github.com/NBchitu/CodexThemes-App)
 
 群星是独立的非官方主题，与 OpenAI 和第三方换肤工具没有隶属关系。
 
-[win]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.3.0/Qunxing-Windows-x64.zip
-[arm]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.3.0/Qunxing-Windows-arm64.zip
-[full]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.3.0/Qunxing-Codex.zip
-[linux]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.3.0/Qunxing-Linux-x64.zip
-[sums]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.3.0/SHA256SUMS.txt
-[release]: https://github.com/shrikayuki/astra_codex_theme/releases/tag/v4.3.0
+[win]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.4.0/Qunxing-Windows-x64.zip
+[arm]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.4.0/Qunxing-Windows-arm64.zip
+[full]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.4.0/Qunxing-Codex.zip
+[linux]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.4.0/Qunxing-Linux-x64.zip
+[sums]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.4.0/SHA256SUMS.txt
+[listen]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.4.0/Qunxing-Star-Preview.html
+[release]: https://github.com/shrikayuki/astra_codex_theme/releases/tag/v4.4.0

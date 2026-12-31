@@ -42,6 +42,11 @@ func mainPage(raw string) bool {
 
 func cssFor(level string) string {
 	var opacity, home string
+	styles := template
+	if base, plain := strings.CutPrefix(level, "plain-"); plain {
+		level = base
+		styles, _, _ = strings.Cut(template, "/* QX_ORBIT */")
+	}
 	switch level {
 	case "light":
 		opacity, home = ".77", ".55"
@@ -52,5 +57,5 @@ func cssFor(level string) string {
 	default:
 		return ""
 	}
-	return strings.NewReplacer("__SHADE__", opacity, "__HOME__", home, "__ART__", imageURL).Replace(template)
+	return strings.NewReplacer("__SHADE__", opacity, "__HOME__", home, "__ART__", imageURL).Replace(styles)
 }

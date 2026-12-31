@@ -56,7 +56,6 @@
   const still=()=>prefersStill.matches||root.dataset.motion==='still'||(!desktop&&root.hasAttribute('data-paused'));
   const clock=()=>performance.now();
   let dialog=null,preview=null;
-  let audio;
   let action=-1,elapsed=0,lastDraw=-1;
   let gesture=null,quietUntil=0;
   let base=36,focus=false;
@@ -74,26 +73,80 @@
   hit.title=desktop?'轻点互动 · 拖动换位置 · 右键打开菜单':'轻点互动 · 拖动换位置 · 右键打开陪伴设置';
   if(!desktop)hit.setAttribute('aria-controls','buddy-dialog');
 
-  // Tones are synthesized only after an explicit sound opt-in.
-  function chime(index){
-    if(!config.sound||doc.hidden||config.hidden||config.paused)return;
+  // Only deliberate interactions call cue(). Decode the embedded WAVs on
+  // first use so a muted desktop or launcher never creates an audio context.
+  const decoded=new Map();
+  const headSounds=['pat','bubble','purr'];
+  const artSounds=['pat','bubble','flutter','welcome','stardust','land','purr','choose','choose'];
+  const cooldowns={action:0,flutter:0,land:0};
+  let audio,voice,request=0,lastSound='',lastHead='',lastAt=-Infinity;
+  function actionSound(n){
+    if(n===0||n===46)return 'head';
+    if(config.painted)return artSounds[choice(n)];
+    if([2,19,20,29,38,48].includes(n))return 'flutter';
+    if([3,39].includes(n))return 'welcome';
+    if([4,13,22,40].includes(n))return 'land';
+    if([9,10,11,14,15,16,17,45,51].includes(n))return 'bubble';
+    if(n===24)return 'pat';
+    if([18,21,23,47,50].includes(n))return 'purr';
+    if([12,25,26,31,35,52,53].includes(n))return 'stardust';
+    return 'choose';
+  }
+  function audible(){
+    return config.sound&&!config.paused&&!config.hidden&&!doc.hidden&&!blocked;
+  }
+  function stopSound(){
+    ++request; // Invalidate a pending resume or decode as well.
+    if(!voice)return;
+    const {source,gain}=voice;
+    voice=null;
+    gain.gain.setTargetAtTime(0,audio.currentTime,.008);
+    source.stop(audio.currentTime+.04);
+  }
+  async function cue(event){
+    const now=clock();
+    // A quick drop still has its own response after the wing beat.
+    const slot=event==='flutter'||event==='land'?event:'action';
+    if(!audible()||now<cooldowns[slot])return;
+    let name=event;
+    if(event==='head'){
+      const pool=headSounds.filter(key=>key!==lastHead&&key!==lastSound);
+      name=pool[Math.floor(Math.random()*pool.length)];
+    }
+    if(name===lastSound&&(voice||now-lastAt<800))return;
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(!Ctx||!pet.sounds?.[name])return;
+    cooldowns[slot]=now+200;
+    const ticket=++request;
     try{
-      const Ctx=window.AudioContext||window.webkitAudioContext;
-      if(!Ctx)return;
       if(!audio)audio=new Ctx();
-      if(audio.state==='suspended')audio.resume().catch(()=>{});
-      const notes=index===40?[523,659,784,1047]:index===51?[659,523,880]:index===52?[659,988,1175]:[784,988];
-      for(const [i,hz] of notes.entries()){
-        const at=audio.currentTime+i*.076;
-        const tone=audio.createOscillator(),gain=audio.createGain();
-        tone.type='sine';tone.frequency.value=hz;
-        gain.gain.setValueAtTime(.0001,at);
-        gain.gain.exponentialRampToValueAtTime(.041,at+.011);
-        gain.gain.exponentialRampToValueAtTime(.0001,at+.215);
-        tone.connect(gain).connect(audio.destination);
-        tone.start(at);tone.stop(at+.22);
+      if(audio.state==='suspended')await audio.resume();
+      if(ticket!==request||clock()-now>600)return;
+      if(!decoded.has(name)){
+        // Decode in memory. Both pages disallow network connections.
+        const url=pet.sounds[name];
+        const bytes=Uint8Array.from(atob(url.slice(url.indexOf(',')+1)),c=>c.charCodeAt(0));
+        decoded.set(name,audio.decodeAudioData(bytes.buffer));
       }
-    }catch{/* Browsers may require an additional user gesture to unlock audio. */}
+      const buffer=await decoded.get(name);
+      if(ticket!==request||!audible()||clock()-now>600||audio.state!=='running')return;
+      stopSound();
+      const source=audio.createBufferSource(),gain=audio.createGain();
+      source.buffer=buffer;
+      gain.gain.value=.28;
+      source.connect(gain).connect(audio.destination);
+      source.onended=()=>{
+        source.disconnect();gain.disconnect();
+        if(voice?.source===source)voice=null;
+      };
+      source.start();
+      voice={source,gain};
+      lastSound=name;lastAt=clock();
+      if(event==='head')lastHead=name;
+    }catch{
+      // Audio devices and autoplay permissions can change while the app runs.
+      decoded.delete(name);
+    }
   }
   function sparkle(){
     dust.replaceChildren();
@@ -271,7 +324,7 @@
       gesture.line=entry(gesture.id)[2];
       if(Number.isFinite(gesture.until))gesture.until=clock()+period(gesture.id);
     }
-    save();refresh();sync();
+    save();refresh();sync();cue('choose');
   }
 
   function toPose(n,delta,force=false,position){
@@ -364,6 +417,7 @@
     const offscreen=!desktop&&!press&&config.mode==='perch'&&
       (target.y+height/2<0||target.y-height/2>innerHeight);
     blocked=doc.hidden||(!dialog?.open&&(config.hidden||obscured||offscreen));
+    if(!audible())stopSound();
     host.hidden=blocked||config.hidden||Boolean(dialog?.open);
     if(tickId){cancelAnimationFrame(tickId);tickId=0}
     lastTime=0;
@@ -382,7 +436,7 @@
     gesture={id:n,until:now+(opts.duration??period(n)),line:opts.line??entry(n)[2]};
     if(opts.speak!==false)speech(gesture.line,opts.bubbleTime);
     if(opts.spark)sparkle();
-    if(opts.audio)chime(n);
+    if(opts.audio)cue(actionSound(n));
     refresh();sync();
   }
   function interact(id){
@@ -421,6 +475,7 @@
       clearTimeout(tapTimer);silence();gesture=null;
       press.moving=true;lastTap=0;
       host.classList.add('qx-dragging');
+      cue('flutter');
       native?.drag('start');
       toPose(48,0);
     }
@@ -445,6 +500,7 @@
           Math.abs(target.y+height*.43-box.top)<height*.52)||wouldBlock(target))mode('perch');
         else mode('free');
       }else measure();
+      if(!cancelled)cue('land');
       if(!cancelled&&!edge())animate(39,{line:'在这里陪你！',duration:1450});
       else refresh();
       return;
@@ -457,7 +513,7 @@
   }
   function doubleTap(){
     lastTap=0;
-    if(!desktop&&config.mode!=='perch'){mode('perch');animate(39,{line:'回来啦！'})}
+    if(!desktop&&config.mode!=='perch'){mode('perch');cue('welcome');animate(39,{line:'回来啦！'})}
     else interact(valid(53)?53:52);
   }
   hit.addEventListener('pointerdown',begin);
@@ -611,6 +667,7 @@
         if(b.dataset.qxMode==='free'&&config.mode==='perch'){
           config.x=point.x/innerWidth;config.y=(point.y-5)/innerHeight;
         }
+        if(config.mode!==b.dataset.qxMode)cue(b.dataset.qxMode==='perch'?'welcome':'choose');
         mode(b.dataset.qxMode);
         if(config.mode==='edge')animate(49,{duration:1600,speak:false});
         return;
@@ -619,7 +676,6 @@
       const key=b.dataset.qxToggle;
       if(!['paused','sound','hidden','bubbles','shuffle'].includes(key))return;
       config[key]=!config[key];
-      if(key==='sound'&&config.sound)chime(39);
       if(key==='bubbles'||key==='hidden')silence();
       save();refresh();sync();
     });
@@ -730,7 +786,6 @@
         const [next,line]=states[value];
         base=next;gesture=null;
         if(line)speech(line,value==='waiting'?5600:2200);else silence();
-        if(value==='done'||value==='waiting')chime(next);
         if(value==='done')sparkle();
         if(value==='interrupt'||value==='done')stateTimer=setTimeout(()=>{base=36;refresh()},Math.max(2200,period(base)));
         if(!['idle','rest'].includes(value))animate(next,{duration:Math.max(2300,period(next)),speak:false});
@@ -748,7 +803,9 @@
       }else if(type==='action'&&valid(value)){
         interact(value);
       }else if(type==='sound'&&typeof value==='boolean'){
-        config.sound=value;if(value)chime(39);
+        config.sound=value;if(!value)stopSound();
+      }else if(type==='recall'&&value===true){
+        cue('welcome');
       }else if(type==='bubbles'&&typeof value==='boolean'){
         config.bubbles=value;if(!value)silence();
       }else if(type==='pause'&&typeof value==='boolean'){
@@ -764,7 +821,7 @@
   window.addEventListener('pageshow',()=>measure(true));
   window.addEventListener('pagehide',()=>{
     cancelAnimationFrame(tickId);tickId=0;
-    clearTimeout(timeoutId);clearTimeout(tapTimer);silence();
+    clearTimeout(timeoutId);clearTimeout(tapTimer);silence();stopSound();
   });
   prefersStill.addEventListener('change',()=>measure(true));
   measure(true);

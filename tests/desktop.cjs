@@ -50,6 +50,9 @@ function geometryTests() {
   assert.equal(snap(left,{...box,x:-1915}),'left');
   assert.equal(snap(left,{...box,x:-215}),'right');
   assert.deepEqual(options({x:NaN,y:'0',edge:'junk',size:-1,pause:1,painted:'true'}),options());
+  assert.equal(options().sound,false);
+  assert.equal(options({sound:true}).sound,true);
+  assert.equal(options({sound:'true'}).sound,false);
   assert.equal(options().painted,false);
   assert.equal(options({painted:true}).painted,true);
   assert.equal(options({painted:false}).painted,false);
@@ -374,6 +377,19 @@ async function hostTest(mock = false) {
           choose('随机动作').click();await expect(shuffle,'false');
           assert.equal(preference().shuffle,false);
           await openMenu();assert.equal(choose('随机动作').checked,false);
+          assert.equal(choose('互动音效').checked,false);
+          if(!fixture)await execute("window.played=0;const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){start.apply(this,a);window.played++};void 0");
+          choose('互动音效').click();await openMenu();
+          assert.equal(choose('互动音效').checked,true);
+          assert.equal(preference().sound,true);
+          if(fixture)await expect('document.body.dataset.sound','true');
+          else await expect('window.played',0);
+          choose('回到屏幕中央').click();
+          if(fixture)await expect('document.body.dataset.recall','true');
+          else await expect('window.played',1);
+          choose('互动音效').click();await openMenu();
+          assert.equal(choose('互动音效').checked,false);
+          assert.equal(preference().sound,false);
           const labels = choose('桌宠画风').submenu.map(item=>item.label);
           assert.deepEqual(labels,['精绘 54','原画 9']);
           assert(choose('桌宠画风').submenu[0].checked);
@@ -475,7 +491,8 @@ async function hostTest(mock = false) {
           assert.equal(errors.length,0,errors.join('; '));
           console.log('Native Electron sandbox, app-only protocol, renderer and hook relay OK');
           app.once('before-quit',()=>console.log('Quit IPC OK'));
-          await execute('window.qunxingDesktop.quit()');
+          // Let the executeJavaScript response return before IPC destroys its frame.
+          await execute('setTimeout(()=>window.qunxingDesktop.quit(),50)');
         }catch(error){console.error(error);app.exit(1)}
       });
     });

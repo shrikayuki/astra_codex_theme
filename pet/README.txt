@@ -4,11 +4,13 @@
 双击 qunxing.html，精绘模式可直接随机连播 54 个动作。可以摸头、保存透明贴纸、混搭或开小窗。合集附有透明立绘 captain.png。
 
 Windows 自动陪伴 · 壁纸和 54 个精绘动作只需下载一个包
-Windows x64    https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.3.0/Qunxing-Windows-x64.zip
-Windows ARM64  https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.3.0/Qunxing-Windows-arm64.zip
+Windows x64    https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.4.0/Qunxing-Windows-x64.zip
+Windows ARM64  https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.4.0/Qunxing-Windows-arm64.zip
 
 选对应架构，解压到固定文件夹。首次双击 Qunxing.exe →「鲜明」→「开启自动陪伴」。这会在当前用户的「启动」文件夹添加可见的快捷方式。下次登录时群星在托盘等待，不会代开 Codex。只想先体验可选「仅本次」。
 照常打开原版 Codex，已打开就切回主窗口，无需重启。窗口在前台时会显示透明随窗壁纸和一只龙娘，切到其他应用默认收起。鼠标点击可穿透壁纸。精绘模式每轮随机播完 54 个动作，点播后继续原来的轮次。
+轻点龙娘的头，会轮流听到三种小回应。拖起时扑翅，放下时弹一下。点播、召回和切换画风也有声音。八段音效都在本机播放，启动、打字和自动轮播时保持安静。
+在 Windows 版面板上点「星轨界面」切换装饰。点「互动音效」控制音量，默认轻柔。右键托盘 → 互动音效 → 静音可完全关闭。
 左键点托盘图标查看最近的显示状态。右键可选「召回桌宠」「点播动作」或「桌宠画风 → 原画 · 9 幅立绘」。选「关闭自动陪伴」移除快捷方式。若已启用 Codex 自带桌宠，可在 Codex 输入 /pet 隐藏她。
 可选的「试用内嵌壁纸（需重开 Codex）」仅手动开启。先保存工作并完全退出商店版 Codex。该模式仅本次使用高权限的本机 Electron 私有调试管道，尝试将图片放到文字下方。请先正常退出 Codex 再退出群星。
 

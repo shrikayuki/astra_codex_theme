@@ -123,6 +123,12 @@ function start() {
     box.y = Math.round(zone.y + (zone.height - box.height)/2);
     place(box,'none'); show();
   }
+  // Focus changes and second launches also call center(). Only an explicit
+  // request from the tray or menu should play the recall sound.
+  function recall() {
+    center();
+    send('recall',true);
+  }
   function moveDrag(last = false) {
     if (!drag || !active()) return;
     const at = screen.getCursorScreenPoint();
@@ -192,7 +198,7 @@ function start() {
     const sep = {type:'separator'};
     return [
       {label:'群星 · GPT 龙娘',enabled:false},
-      {label:'回到屏幕中央',click:center},
+      {label:'回到屏幕中央',click:recall},
       {label:'桌宠画风',submenu:[
         {label:'精绘 '+actionCount,type:'radio',checked:!cfg.painted,click:()=>chooseStyle(false)},
         {label:'原画 '+paintings.length,type:'radio',checked:cfg.painted,click:()=>chooseStyle(true)}
@@ -253,7 +259,7 @@ function start() {
       const small = icon.resize({width:24,height:24,quality:'best'});
       tray = new Tray(small);
       tray.setToolTip('群星 · 左键召回，右键设置');
-      tray.on('click',center);
+      tray.on('click',recall);
       tray.on('right-click',() => popup(true));
     } catch { /* The window menu also works without a system tray. */ }
   }

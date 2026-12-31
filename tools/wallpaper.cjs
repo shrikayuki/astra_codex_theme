@@ -8,7 +8,7 @@ const {go,compile,digest,architectures,ensureModules}=require('./windows-go.cjs'
 const {nativeCodes}=require('../theme/exports.cjs');
 const root=path.resolve(__dirname,'..');
 const source=path.join(root,'wallpaper');
-const cache=path.join(root,'.cache','v43','wallpaper');
+const cache=path.join(root,'.cache','v44','wallpaper');
 const executable=cpu=>path.join(cache,cpu,'Qunxing.exe');
 const archive=cpu=>path.join(root,'dist','Qunxing-Windows-'+cpu+'.zip');
 
@@ -20,6 +20,13 @@ async function stage(){
   }
   ensureModules(dir);
   await require('./winpet.cjs').stage(dir);
+  await require('./orbit.cjs').stage(dir);
+  const clips=path.join(dir,'assets/sound');
+  fs.mkdirSync(clips,{recursive:true});
+  for(const name of ['pat','bubble','purr','flutter','land','choose','stardust','welcome']){
+    const file=name+'.wav';
+    fs.copyFileSync(path.join(root,'sounds',file),path.join(clips,file));
+  }
   await require('./winicon.cjs').stage(dir);
   const input=path.join(root,'artwork','moonrise.png');
   const [art,thumb]=await Promise.all([

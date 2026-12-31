@@ -2,7 +2,7 @@
 
 此包安装 8 款可选的原生桌宠，每款由 Codex 触发 9 个动作。
 想让壁纸和一只随机做 54 个动作的精绘龙娘跟随原版 Codex，请下载 Windows 陪伴包，解压到固定目录。首次双击 Qunxing.exe，点「开启自动陪伴」。以后照常打开 Codex 即可。
-https://github.com/shrikayuki/astra_codex_theme/releases/tag/v4.3.0
+https://github.com/shrikayuki/astra_codex_theme/releases/tag/v4.4.0
 本包的 wallpapers 目录另附月牙版和亮卡版两张宽屏龙娘壁纸，以及透明立绘。
 
 1. 右键点 ZIP 文件，选择「全部解压」。打开 Qunxing-Codex-Install 文件夹。

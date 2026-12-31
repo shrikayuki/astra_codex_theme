@@ -23,6 +23,81 @@ function fixture(){
   const js=source('ui/app.js')+'\n'+source('ui/studio.js')+'\n'+engine();
   return {'index.html':shell({css,js,data}),'companion.html':documentPage()};
 }
+// Identify the eight real WAVs by their file digests. Let Chromium perform
+// decoding, scheduling and playback; only observe the resulting source nodes.
+async function observeSounds(page){
+  const clips=['pat','bubble','flutter','land','purr','stardust','choose','welcome'];
+  const hashes=Object.fromEntries(clips.map(name=>{
+    const bytes=fs.readFileSync(path.join(root,'sounds',name+'.wav'));
+    return [require('node:crypto').createHash('sha256').update(bytes).digest('hex'),name];
+  }));
+  assert.equal(Object.keys(hashes).length,8);
+  await page.addInitScript(hashes=>{
+    const names=new WeakMap();
+    const decode=BaseAudioContext.prototype.decodeAudioData,start=AudioBufferSourceNode.prototype.start;
+    window.cues={played:[],decoded:[]};
+    BaseAudioContext.prototype.decodeAudioData=async function(bytes){
+      const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+      const name=hashes[Array.from(hash,n=>n.toString(16).padStart(2,'0')).join('')];
+      const buffer=await decode.call(this,bytes);
+      names.set(buffer,name);
+      cues.decoded.push(name);
+      return buffer;
+    };
+    AudioBufferSourceNode.prototype.start=function(...args){
+      start.apply(this,args);
+      cues.played.push(names.get(this.buffer));
+    };
+  },hashes);
+}
+async function soundTests(page){
+  const toggle='[data-qx-toggle=sound]';
+  const menu=()=>page.locator('#buddy-tool').click();
+  const log=()=>page.evaluate(()=>window.cues);
+  assert.deepEqual(await log(),{played:[],decoded:[]});
+  await menu();assert.equal(await page.getAttribute(toggle,'aria-pressed'),'false');
+  await page.locator(toggle).click();
+  await page.reload();
+  await menu();assert.equal(await page.getAttribute(toggle,'aria-pressed'),'true');
+  assert.deepEqual(await log(),{played:[],decoded:[]});
+  const expected=[];
+  for(const [n,key] of [[24,'pat'],[9,'bubble'],[2,'flutter'],[4,'land'],[18,'purr'],[52,'stardust'],[7,'choose'],[39,'welcome']]){
+    await page.locator('#qx-action').selectOption(String(n));
+    expected.push(key);
+    await page.waitForFunction(n=>cues.played.length>=n,expected.length);
+    await page.waitForTimeout(225);
+  }
+  assert.deepEqual(await log(),{played:expected,decoded:expected});
+  // Repeated clicks, including while a sample is active, must not stack.
+  await page.evaluate(()=>{
+    const select=document.querySelector('#qx-action');
+    for(let i=0;i<6;i++)select.dispatchEvent(new Event('change'));
+  });
+  await page.waitForTimeout(85);
+  assert.deepEqual((await log()).played,expected);
+  await page.locator('#qx-close').click();
+  const hit=page.locator('#qx-hit');
+  for(let i=0;i<4;i++){
+    await hit.press('Enter');
+    await page.waitForFunction(n=>cues.played.length>=n,i+9);
+    await page.waitForTimeout(225);
+  }
+  const {played,decoded}=await log();
+  assert.equal(played.length,12);assert.equal(decoded.length,8);
+  for(let i=8;i<12;i++){
+    assert(['pat','purr','bubble'].includes(played[i]));
+    assert.notEqual(played[i],played[i-1]);
+  }
+  await menu();
+  await page.locator('[data-qx-toggle=paused]').click();
+  await page.locator('#qx-action').selectOption('52');
+  await page.locator('[data-qx-toggle=paused]').click();
+  await page.locator(toggle).click();
+  await page.locator('#qx-action').selectOption('9');
+  await page.waitForTimeout(100);
+  assert.deepEqual((await log()).played,played);
+  console.log('Launcher audio: eight offline WAVs decoded once, opt-in persisted, rapid repeats suppressed and head pats varied');
+}
 // Advance the real offline companion, including its image decoder, without
 // waiting several minutes. Only the animation clock is synthetic.
 async function shuffleTests(page){
@@ -79,7 +154,10 @@ async function shuffleTests(page){
     }
     expect(host.dataset.shuffle,'true');
     expect(action(),36);
+    fire('sound',true);
     await sweep(moves,false);
+    expect(cues.decoded.length,0);
+    fire('sound',false);
     const idle=action();
     for(const [type,on,off,expected] of [
       ['pause',true,false,idle],['state','tool','idle',43],['walking',-1,0,38],
@@ -115,6 +193,10 @@ async function run(){
       if(!url.startsWith(base)){errors.push('Unexpected request '+url);return route.abort()}
       const name=url.slice(base.length);
       if(local[name])return route.fulfill({contentType:'text/html; charset=utf-8',body:local[name]});
+      if(fromSource&&name==='media/emblem.svg'){
+        const svg=require('../ui/art.cjs').emblem.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ');
+        return route.fulfill({contentType:'image/svg+xml',body:svg});
+      }
       if(fromSource&&/^media\/[a-z]+\.webp$/.test(name)){
         const original=path.join(root,'artwork',path.basename(name,'.webp')+'.png');
         if(fs.existsSync(original))return route.fulfill({path:original});
@@ -125,6 +207,7 @@ async function run(){
       }
       return route.fulfill({path:p});
     });
+    await observeSounds(page);
     await page.addInitScript(()=>{
       // A recorder substitutes for the isolated desktop bridge. Its messages
       // are identical to those emitted by preload.cjs.
@@ -153,11 +236,12 @@ async function run(){
     };
     const stable=async()=>{await page.waitForSelector('#qx-buddy[data-action="36"]');await page.evaluate(()=>document.fonts.ready)};
     const focus=async phase=>page.evaluate(phase=>window.dispatchEvent(new CustomEvent('qunxing:focus',{detail:{phase}})),phase);
-    const drag=async(x,y)=>{
+    const drag=async(x,y,afterLift)=>{
       const rect=await page.locator('#qx-hit').boundingBox();
       await page.mouse.move(Math.max(2,rect.x+rect.width*.5),rect.y+rect.height*.5);
       await page.mouse.down();await page.mouse.move(x,y,{steps:5});
       assert.equal(await state(),'48');
+      if(afterLift)await afterLift();
       await page.mouse.up();
     };
     const layout=async()=>{
@@ -350,11 +434,13 @@ async function run(){
     console.log('Launcher companion: 54 actions, 9 illustrations, placement, gestures, drag, focus, preferences and reduced motion verified');
 
     await page.emulateMedia({reducedMotion:'no-preference'});
+    await soundTests(page);
     await size(200,250);
     await page.goto(base+'companion.html');await stable();
     const event=async(type,value)=>page.evaluate(x=>window.fire(x),{type,value});
     assert.equal(await style(),'false');assert.equal(await row(),null);
     await event('art',false);assert.equal(await style(),'false');
+    await event('sound',true);
     for(const [s,index] of Object.entries({idle:36,thinking:42,tool:43,waiting:42,done:40,interrupt:41,rest:50})){
       await event('state',s);assert.equal(await state(),String(index));
     }
@@ -365,7 +451,11 @@ async function run(){
     await event('pointer',{x:0,y:0});await event('pointer',{x:.5,y:.62});
     const hits=await page.evaluate(()=>window.records.filter(r=>r[0]==='hit').map(r=>r[1]));
     assert.deepEqual(hits,[false,true]);
-    await drag(85,182);
+    assert.deepEqual(await page.evaluate(()=>cues.decoded),[]);
+    await drag(85,182,()=>page.waitForFunction(()=>cues.played[0]==='flutter'));
+    await page.waitForFunction(()=>cues.played.length>=2);
+    assert.deepEqual(await page.evaluate(()=>cues.played),['flutter','land']);
+    await event('sound',false);
     assert.deepEqual(await page.evaluate(()=>[...new Set(window.records.filter(r=>r[0]==='drag').map(r=>r[1]))]),['start','move','end']);
     await event('edge','left');assert.equal(await state(),'49');
     await event('edge','right');assert(await page.locator('#qx-buddy').evaluate(e=>e.classList.contains('qx-flipped')));

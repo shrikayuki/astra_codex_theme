@@ -1,22 +1,25 @@
 群星  /  QUNXING
-Codex 主题与素材包  4.3.0
+Codex 主题与素材包  4.4.0
 
 想直接看群星和星图，完整解压素材包，双击 index.html。要让壁纸和桌宠跟随原版 Codex，用下面的 Windows 自动陪伴包。
 
 Windows 自动陪伴 · 一份下载包含月上群星壁纸和 54 个精绘动作
 
 按系统架构选一个。大多数 Intel 或 AMD 电脑选 x64，Windows on Arm 选 ARM64。
-Windows x64    https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.3.0/Qunxing-Windows-x64.zip
-Windows ARM64  https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.3.0/Qunxing-Windows-arm64.zip
+Windows x64    https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.4.0/Qunxing-Windows-x64.zip
+Windows ARM64  https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.4.0/Qunxing-Windows-arm64.zip
 
 1. 完整解压到固定文件夹。首次双击 Qunxing.exe →「鲜明」→「开启自动陪伴」。想先试用可选「仅本次」。
 2. 点原来的 Codex 图标，已打开时直接切回主窗口，无需重启。Codex 在前台时，透明随窗图层铺满窗口，鼠标点击可穿透壁纸。龙娘会随机播放 54 个精绘动作。切到其他应用时两者默认收起。
 3. 点托盘里的群星图标，可查看最近一次识别 Codex、绘制壁纸和显示桌宠的状态。若仍在等待，请先放大 Codex 主窗口并切到前台。右键托盘可调整「壁纸浓度」或「召回桌宠」。
 
+「星轨界面」默认开启。随窗模式会在窗口上下沿绘制星轨，宽窗口的左侧还有星盘。窄窗口会收起星盘，为文字留出空间。关闭星轨会保留原壁纸。
+Windows 版右键群星 → 互动音效，可选静音、轻柔、标准和响亮。轻点龙娘的头，会轮流听到三种小回应。拖起时扑翅，放下时弹一下。点播、召回和切换画风也有声音。八段音效都在本机播放，启动、打字和自动轮播时保持安静。
+
 「开启自动陪伴」会在当前用户的「启动」文件夹添加可见的群星快捷方式。下次登录 Windows 后群星在托盘等待，不会代开 Codex。请保留解压目录。右键托盘选「关闭自动陪伴」可移除快捷方式。「仅本次」不会添加快捷方式。
 如果已有 Codex 自带桌宠，输入 /pet 可隐藏她。右键群星 → 桌宠画风可换成「原画 · 9 幅立绘」，想切回全部动作请选「精绘 · 54 个随机动作」。
 
-可选的内嵌模式会尝试把壁纸放在聊天文字下方。请先保存工作并完全退出商店版 Codex，再右键托盘，手动选「试用内嵌壁纸（需重开 Codex）」。仅本次使用高权限的本机 Electron 私有调试管道，不开放网络端口。兼容性取决于 Codex 版本和系统策略。退出时先正常关闭 Codex，强行结束群星可能导致 Codex 一起退出。
+可选的内嵌模式会尝试把壁纸放在聊天文字下方，并为消息、输入框和侧栏添加星轨样式。请先保存工作并完全退出商店版 Codex，再右键托盘，手动选「试用内嵌壁纸（需重开 Codex）」。仅本次使用高权限的本机 Electron 私有调试管道，不开放网络端口。兼容性取决于 Codex 版本和系统策略。退出时先正常关闭 Codex，强行结束群星可能导致 Codex 一起退出。
 
 一、给 Codex 桌面版换色
 
@@ -54,7 +57,7 @@ macOS / Linux    ~/.codex/pets/
 保留解压目录结构，双击 index.html。推荐使用新版 Edge、Chrome、Safari 或 Firefox。
 点右上角的色板切换配色，在「壁纸画廊」更换启动台背景。群星头像可打开角色档案。
 点「陪伴设置」切换精绘或原画。可守在输入框、自由散步或贴边探头，轻点脸和翅膀会有不同反应，长按摸摸头。
-音效默认关闭。可暂停或隐藏桌宠。自选背景可保留本地副本，需要时可在壁纸画廊删除。
+启动台的音效默认关闭，在桌宠菜单打开「音效」即可听到与 Windows 版相同的 8 段音效。可以暂停或隐藏桌宠。自选背景可保留本地副本，需要时可在壁纸画廊删除。
 快捷指令将文字添到输入框。Ctrl / ⌘ + K 打开指令库，书签或 Ctrl / ⌘ + S 保存当前草稿。
 点「选择项目」可填写本机项目绝对路径，留空也可以。启动台不会读取或上传项目文件。
 上箭头或 Ctrl / ⌘ + Enter 通过 codex://threads/new 链接把任务带到本机桌面端。核对内容和项目后由你手动发送。

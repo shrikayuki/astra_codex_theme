@@ -75,17 +75,6 @@ func (s *surface) allocate(w, h int) bool {
 	return true
 }
 
-func (s *surface) resize(art pixels, w, h int) bool {
-	if s.w == w && s.h == h && s.data != nil {
-		return true
-	}
-	if !s.allocate(w, h) {
-		return false
-	}
-	renderSky(art, w, h, s.data)
-	return true
-}
-
 func (s *surface) paint(hwnd uintptr, b box, alpha byte) bool {
 	at, size, zero := point{int32(b.x), int32(b.y)}, point{int32(b.w), int32(b.h)}, point{}
 	// AC_SRC_OVER, no flags, global opacity, AC_SRC_ALPHA.
@@ -97,13 +86,15 @@ func (s *surface) paint(hwnd uintptr, b box, alpha byte) bool {
 }
 
 type overlay struct {
-	hwnd    uintptr
-	art     pixels
-	target  uintptr
-	canvas  surface
-	shown   bool
-	last    box
-	opacity byte
+	hwnd                uintptr
+	art                 pixels
+	target              uintptr
+	canvas              surface
+	shown               bool
+	last                box
+	opacity             byte
+	plain, paintedPlain bool
+	dpi, paintedDPI     int
 }
 
 func (o *overlay) hide() {
@@ -126,12 +117,22 @@ func (o *overlay) show(target uintptr, b box, alpha byte) bool {
 		noOwnerZOrder = 0x0200
 		topmost       = ^uintptr(0)
 	)
-	if o.shown && o.target == target && o.last == b && o.opacity == alpha {
+	// Cache the composite across moves, focus changes and opacity changes.
+	// A DPI or style change can invalidate an otherwise equal size.
+	redraw := o.canvas.w != b.w || o.canvas.h != b.h || o.paintedPlain != o.plain || o.paintedDPI != o.dpi
+	if !redraw && o.shown && o.target == target && o.last == b && o.opacity == alpha {
 		return true
 	}
-	repaint := !o.shown || o.opacity != alpha || o.last.w != b.w || o.last.h != b.h
-	if repaint && !o.canvas.resize(o.art, b.w, b.h) {
-		return false
+	repaint := redraw || !o.shown || o.opacity != alpha
+	if redraw {
+		if !o.canvas.allocate(b.w, b.h) {
+			return false
+		}
+		renderSky(o.art, b.w, b.h, o.dpi, o.canvas.data)
+		if !o.plain {
+			drawOrbit(o.canvas.data, b.w, b.h, o.dpi)
+		}
+		o.paintedPlain, o.paintedDPI = o.plain, o.dpi
 	}
 	// The user may have changed apps while the bitmap was being resampled.
 	if foreground() != target {

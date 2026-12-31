@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"runtime"
 	"testing"
@@ -62,6 +63,24 @@ func TestFollowSurface(t *testing.T) {
 	for range 3 {
 		visible(b, 134)
 		dc := o.canvas.dc
+		starred := bytes.Clone(o.canvas.data)
+		o.plain = true
+		visible(b, 134)
+		if bytes.Equal(starred, o.canvas.data) {
+			t.Fatal("style switch retained stale frame")
+		}
+		o.plain = false
+		visible(b, 134)
+		if !bytes.Equal(starred, o.canvas.data) {
+			t.Fatal("style switch blended twice")
+		}
+		o.dpi = 144
+		visible(b, 134)
+		if bytes.Equal(starred, o.canvas.data) {
+			t.Fatal("cached frame at wrong DPI")
+		}
+		o.dpi = 96
+		visible(b, 134)
 		b.x += 8
 		visible(b, 134)
 		visible(b, 181)
