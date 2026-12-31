@@ -8,7 +8,7 @@ const {go,compile,digest,architectures,ensureModules}=require('./windows-go.cjs'
 const {nativeCodes}=require('../theme/exports.cjs');
 const root=path.resolve(__dirname,'..');
 const source=path.join(root,'wallpaper');
-const cache=path.join(root,'.cache','v45','wallpaper');
+const cache=path.join(root,'.cache','v46','wallpaper');
 const executable=cpu=>path.join(cache,cpu,'Qunxing.exe');
 const archive=cpu=>path.join(root,'dist','Qunxing-Windows-'+cpu+'.zip');
 
@@ -29,12 +29,11 @@ async function stage(){
   }
   await require('./winicon.cjs').stage(dir);
   const input=path.join(root,'artwork','moonrise.png');
-  const [art,thumb]=await Promise.all([
+  const [art]=await Promise.all([
     sharp(input).webp({quality:96,smartSubsample:true,effort:5}).toBuffer(),
-    sharp(input).resize(800,450).jpeg({quality:94,chromaSubsampling:'4:4:4'}).toBuffer()
+    require('./splash.cjs').stage(dir)
   ]);
   fs.writeFileSync(path.join(dir,'moonrise.webp'),art);
-  fs.writeFileSync(path.join(dir,'preview.jpg'),thumb);
   return dir;
 }
 
@@ -51,7 +50,7 @@ async function build(cpus=Object.keys(architectures)){
       fs.mkdirSync(path.dirname(file),{recursive:true});
       compile(dir,arch,file);
       const bytes=fs.readFileSync(file);
-      for(const name of ['moonrise.webp','moonrise.css','preview.jpg'])assert(bytes.includes(fs.readFileSync(path.join(dir,name))),name);
+      for(const name of ['moonrise.webp','moonrise.css','preview.jpg','launch.jpg'])assert(bytes.includes(fs.readFileSync(path.join(dir,name))),name);
       const z=new JSZip(),folder='Qunxing-Windows-'+cpu+'/';
       const text=s=>Buffer.from('\ufeff'+s.trim().replace(/\r?\n/g,'\r\n')+'\r\n');
       const entries={'Qunxing.exe':bytes,'使用说明.txt':text(readme),

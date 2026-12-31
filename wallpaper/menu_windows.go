@@ -39,6 +39,8 @@ func (p *uiPanel) popup() {
 	sep := func() { appendItem.Call(menu, 0x800, 0, 0) }
 	p.readStart()
 	item(menu, 1, "群星 · 打开设置", false)
+	item(menu, 7, "显示启动画面", !p.prefs.SkipSplash)
+	item(menu, 8, "重播启动画面", false)
 	item(menu, 4, p.starLabel(), false)
 	item(menu, 5, "登录 Windows 时预开 Codex", p.preopen())
 	if p.prefs.Launch != "" || p.desktop != unlinked {
@@ -102,10 +104,19 @@ func (p *uiPanel) popup() {
 
 	var pt [2]int32
 	uiUser.NewProc("GetCursorPos").Call(uintptr(unsafe.Pointer(&pt)))
+	before := foreground()
 	uiUser.NewProc("SetForegroundWindow").Call(p.hwnd)
 	selected, _, _ := uiUser.NewProc("TrackPopupMenu").Call(menu, 0x102, uintptr(pt[0]), uintptr(pt[1]), 0, p.hwnd, 0)
 	uiUser.NewProc("PostMessageW").Call(p.hwnd, 0, 0, 0)
 	p.menuChoice(selected)
+	// A native popup needs a foreground owner. After dismissal the hidden
+	// tray window must not keep keyboard focus, or Codex loses its pet too.
+	// Leave a newly opened panel or any other foreground app untouched.
+	if before != 0 && before != p.hwnd && foreground() == p.hwnd {
+		if visible, _, _ := isVisible.Call(p.hwnd); visible == 0 {
+			uiUser.NewProc("SetForegroundWindow").Call(before)
+		}
+	}
 }
 
 func (p *uiPanel) menuChoice(selected uintptr) {
@@ -124,6 +135,22 @@ func (p *uiPanel) menuChoice(selected uintptr) {
 		return
 	case selected == 2:
 		p.setFollow(false)
+		return
+	case selected == 7:
+		next := p.prefs
+		next.SkipSplash = !next.SkipSplash
+		if !next.save() {
+			p.notice("未能保存启动画面偏好，请检查设置目录是否可写。")
+			return
+		}
+		p.prefs = next
+		p.refreshText()
+		if next.SkipSplash {
+			p.finishSplash(true)
+		}
+		return
+	case selected == 8:
+		p.playSplash(splashReplay)
 		return
 	case selected >= 10 && selected <= 13:
 		p.choose(int(selected) - 10)

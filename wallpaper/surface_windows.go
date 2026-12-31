@@ -1,6 +1,10 @@
 package main
 
-import "unsafe"
+import (
+	"image"
+	"syscall"
+	"unsafe"
+)
 
 var (
 	createDC     = uiGDI.NewProc("CreateCompatibleDC")
@@ -162,4 +166,55 @@ func (o *overlay) show(target uintptr, b box, alpha byte) bool {
 	o.target = target
 	o.shown, o.last, o.opacity = true, b, alpha
 	return true
+}
+
+func newToolLayer(class, title string, callback uintptr) (uintptr, error) {
+	instance, _, _ := uiKernel.NewProc("GetModuleHandleW").Call(0)
+	cursor, _, _ := uiUser.NewProc("LoadCursorW").Call(0, 32649) // IDC_HAND
+	name := uiString(class)
+	cl := uiClassInfo{proc: callback, instance: instance, cursor: cursor, name: name}
+	cl.size = uint32(unsafe.Sizeof(cl))
+	if atom, _, err := uiUser.NewProc("RegisterClassExW").Call(uintptr(unsafe.Pointer(&cl))); atom == 0 && err != syscall.Errno(1410) {
+		return 0, err
+	}
+	// WS_EX_LAYERED gives us pixel hit-testing. WS_EX_TRANSPARENT would
+	// incorrectly make even the controls themselves impossible to click.
+	const ex = exLayered | exNoActivate | exToolWindow
+	hwnd, _, err := uiUser.NewProc("CreateWindowExW").Call(ex, uintptr(unsafe.Pointer(name)),
+		uintptr(unsafe.Pointer(uiString(title))), 0x80000000, 0, 0, 1, 1, 0, 0, instance, 0)
+	if hwnd == 0 {
+		return 0, err
+	}
+	return hwnd, nil
+}
+
+var toolGetMonitorDPI = uiSystem("shcore.dll").NewProc("GetDpiForMonitor")
+
+func toolMonitor(previous image.Rectangle) (image.Rectangle, int) {
+	var monitor uintptr
+	if previous.Empty() {
+		active := foreground()
+		monitor, _, _ = uiUser.NewProc("MonitorFromWindow").Call(active, 2)
+	} else {
+		r := uiRect{int32(previous.Min.X), int32(previous.Min.Y), int32(previous.Max.X), int32(previous.Max.Y)}
+		monitor, _, _ = uiUser.NewProc("MonitorFromRect").Call(uintptr(unsafe.Pointer(&r)), 2)
+	}
+	var m struct {
+		size         uint32
+		screen, work uiRect
+		flags        uint32
+	}
+	m.size = uint32(unsafe.Sizeof(m))
+	if ok, _, _ := uiUser.NewProc("GetMonitorInfoW").Call(monitor, uintptr(unsafe.Pointer(&m))); ok == 0 {
+		uiUser.NewProc("SystemParametersInfoW").Call(0x30, 0, uintptr(unsafe.Pointer(&m.work)), 0)
+	}
+	dpi := 96
+	var dx, dy uint32
+	if toolGetMonitorDPI.Find() == nil {
+		if hr, _, _ := toolGetMonitorDPI.Call(monitor, 0, uintptr(unsafe.Pointer(&dx)), uintptr(unsafe.Pointer(&dy))); hr == 0 && dx > 0 {
+			dpi = int(dx)
+		}
+	}
+	work := image.Rect(int(m.work.left), int(m.work.top), int(m.work.right), int(m.work.bottom))
+	return work, dpi
 }

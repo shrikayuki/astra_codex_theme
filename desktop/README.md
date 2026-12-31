@@ -4,10 +4,16 @@
 
 ## Windows 自动陪伴
 
-v4.5.0 内置「月上群星」壁纸、星轨界面、龙娘桌宠和 8 段短音效。根据系统架构下载一份即可。
+v4.6.0 内置「月上群星」壁纸、星轨界面、龙娘桌宠和 8 段短音效。根据系统架构下载一份即可。
 
-- [Windows x64 · Intel 或 AMD](https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.5.0/Qunxing-Windows-x64.zip)
-- [Windows ARM64](https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.5.0/Qunxing-Windows-arm64.zip)
+- [Windows x64 · Intel 或 AMD](https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.6.0/Qunxing-Windows-x64.zip)
+- [Windows ARM64](https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.6.0/Qunxing-Windows-arm64.zip)
+
+### 启动画面与桌宠设置
+
+双击 Qunxing.exe，或通过「Codex · 群星」新开 Codex，会看到「星轨启航」。单击画面即可跳过。主面板的「启动画面」会记住开关，「重播」可以单独看一遍。切回已运行的内嵌会话、只在托盘等待时都不会播放。
+
+点龙娘脚下的齿轮「设置」，依次可随机换动作、暂停或继续、切换音量、切换大小、打开更多设置，最后一个箭头收起整排按钮。音量有四档，大小从 75% 到 200% 共五档。拖动龙娘时，设置条会跟着移动。
 
 ### 固定完整星轨
 

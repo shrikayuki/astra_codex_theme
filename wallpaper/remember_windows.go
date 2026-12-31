@@ -126,6 +126,8 @@ var setupText = [6]string{
 	"请先退出 Codex 再退出群星。可从「更多设置」取消固定。",
 }
 
+func setupButton(index int) bool { return index >= 11 && index <= 13 }
+
 func (p *uiPanel) setupVisible(on bool) {
 	p.setup = on
 	if on {
@@ -140,7 +142,7 @@ func (p *uiPanel) setupVisible(on bool) {
 		show.Call(h, cmd)
 	}
 	for i, b := range p.buttons {
-		set(b, (i >= 11) == on)
+		set(b, setupButton(i) == on)
 	}
 	for _, label := range p.lines {
 		set(label, !on)
@@ -310,9 +312,11 @@ func (p *uiPanel) startStars(source launchSource) {
 		child, err := launchCodex()
 		queue <- uiStart{child, err}
 	}()
+	p.playSplash(splashCodex)
 }
 
 func (p *uiPanel) launchFailed(err error) {
+	p.finishSplash(false)
 	silent := p.startedFrom == fromLogin
 	p.startedFrom = settingsOnly
 	if err == errCodexRunning {

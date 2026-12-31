@@ -11,6 +11,7 @@ type preferences struct {
 	Size                           int
 	Sound                          int
 	PlainSky                       bool
+	SkipSplash                     bool       `json:",omitempty"`
 	Launch                         launchMode `json:",omitempty"`
 	AddedFollow                    bool       `json:",omitempty"`
 	Hidden, Original, Paused, Keep bool

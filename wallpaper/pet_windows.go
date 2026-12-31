@@ -14,13 +14,13 @@ var (
 	petLive          *petWindow
 	petClassCallback = syscall.NewCallback(petProc)
 	petGetCursor     = uiUser.NewProc("GetCursorPos")
-	petGetMonitorDPI = uiSystem("shcore.dll").NewProc("GetDpiForMonitor")
 	petPaintError    = errors.New("无法显示桌宠，请重新启动群星")
 )
 
 type petWindow struct {
 	hwnd              uintptr
 	menu              func()
+	dock              petDock
 	err               error
 	player            petPlayer
 	sound             petSound
@@ -46,23 +46,14 @@ func newPetWindow(onMenu func()) (*petWindow, error) {
 	if petLive != nil {
 		return nil, errors.New("桌宠窗口已存在")
 	}
-	instance, _, _ := uiKernel.NewProc("GetModuleHandleW").Call(0)
-	cursor, _, _ := uiUser.NewProc("LoadCursorW").Call(0, 32649) // IDC_HAND
-	name := uiString("QunxingDragonPet")
-	cl := uiClassInfo{proc: petClassCallback, instance: instance, cursor: cursor, name: name}
-	cl.size = uint32(unsafe.Sizeof(cl))
-	if atom, _, err := uiUser.NewProc("RegisterClassExW").Call(uintptr(unsafe.Pointer(&cl))); atom == 0 && err != syscall.Errno(1410) {
-		return nil, err
-	}
-	// WS_EX_LAYERED gives us pixel hit-testing. WS_EX_TRANSPARENT would
-	// incorrectly make even the character itself impossible to click.
-	const ex = exLayered | exNoActivate | exToolWindow
-	hwnd, _, err := uiUser.NewProc("CreateWindowExW").Call(ex, uintptr(unsafe.Pointer(name)),
-		uintptr(unsafe.Pointer(uiString("群星 · GPT 龙娘"))), 0x80000000, 0, 0, 1, 1, 0, 0, instance, 0)
+	hwnd, err := newToolLayer("QunxingDragonPet", "群星 · GPT 龙娘", petClassCallback)
 	if hwnd == 0 {
 		return nil, err
 	}
 	p := &petWindow{hwnd: hwnd, menu: onMenu, percent: 100, relayout: true, slot: -1}
+	// Keep the character and its context menu usable if the optional
+	// controls cannot be created on a resource-constrained desktop.
+	p.dock.hwnd, _ = newToolLayer("QunxingPetDock", "群星 · 桌宠设置", petClassCallback)
 	p.player.reset(false)
 	p.sound.send = desktopSounds.post
 	petLive = p
@@ -74,6 +65,7 @@ func (p *petWindow) close() {
 		return
 	}
 	p.hide()
+	p.dock.close()
 	p.sound.selectVolume(0)
 	petLive = nil
 	uiUser.NewProc("DestroyWindow").Call(p.hwnd)
@@ -91,6 +83,9 @@ func (p *petWindow) raise() {
 	if p.visible() {
 		const noMoveOrSize = 1 | 2 | 0x10 | 0x200
 		setPosition.Call(p.hwnd, ^uintptr(0), 0, 0, 0, 0, noMoveOrSize)
+		if p.dock.shown {
+			setPosition.Call(p.dock.hwnd, ^uintptr(0), 0, 0, 0, 0, noMoveOrSize)
+		}
 	}
 }
 
@@ -129,37 +124,23 @@ func (p *petWindow) resetPosition() {
 // Re-evaluate the work area only on creation, drag end, display/DPI change,
 // and user-initiated resize. Secondary displays can have negative origins.
 func (p *petWindow) layout() {
-	var monitor uintptr
-	if p.stage.Empty() {
-		active, _, _ := uiUser.NewProc("GetForegroundWindow").Call()
-		monitor, _, _ = uiUser.NewProc("MonitorFromWindow").Call(active, 2)
-	} else {
-		r := uiRect{int32(p.stage.Min.X), int32(p.stage.Min.Y), int32(p.stage.Max.X), int32(p.stage.Max.Y)}
-		monitor, _, _ = uiUser.NewProc("MonitorFromRect").Call(uintptr(unsafe.Pointer(&r)), 2)
-	}
-	var m struct {
-		size         uint32
-		screen, work uiRect
-		flags        uint32
-	}
-	m.size = uint32(unsafe.Sizeof(m))
-	if ok, _, _ := uiUser.NewProc("GetMonitorInfoW").Call(monitor, uintptr(unsafe.Pointer(&m))); ok == 0 {
-		uiUser.NewProc("SystemParametersInfoW").Call(0x30, 0, uintptr(unsafe.Pointer(&m.work)), 0)
-	}
-	dpi := 96
-	var dx, dy uint32
-	if petGetMonitorDPI.Find() == nil {
-		if hr, _, _ := petGetMonitorDPI.Call(monitor, 0, uintptr(unsafe.Pointer(&dx)), uintptr(unsafe.Pointer(&dy))); hr == 0 && dx > 0 {
-			dpi = int(dx)
+	work, dpi := toolMonitor(p.stage)
+	p.stage = petLayout(work, dpi, p.percent, p.stage)
+	p.dock.work, p.dock.dpi = work, dockDPI(work, dpi)
+	if p.dock.hwnd != 0 && p.dock.dpi > 0 {
+		// Reserve enough space for either state, so revealing the controls
+		// never moves a resting pet or puts them underneath the taskbar.
+		work.Max.Y -= dockPx(58, p.dock.dpi)
+		if !p.stage.In(work) {
+			p.stage = petLayout(work, dpi, p.percent, p.stage)
 		}
 	}
-	work := image.Rect(int(m.work.left), int(m.work.top), int(m.work.right), int(m.work.bottom))
-	p.stage = petLayout(work, dpi, p.percent, p.stage)
 	p.relayout = p.stage.Empty()
 }
 
 func (p *petWindow) hide() {
 	p.release()
+	p.dock.hide()
 	if p.shown {
 		hideWindow.Call(p.hwnd, 0)
 		p.shown = false
@@ -220,7 +201,9 @@ func (p *petWindow) tick(visible bool, now time.Time) {
 	if !p.draw(slot, p.stage.Min.Add(offset)) {
 		p.err = petPaintError
 		p.hide()
+		return
 	}
+	p.syncDock()
 }
 
 func petCursor() (image.Point, bool) {
@@ -287,6 +270,9 @@ func (p *petWindow) release() {
 }
 
 func petProc(hwnd uintptr, msg uint32, w, l uintptr) uintptr {
+	if p := petLive; p != nil && hwnd == p.dock.hwnd {
+		return p.dockProc(msg, w, l)
+	}
 	if p := petLive; p != nil && hwnd == p.hwnd {
 		switch msg {
 		case 0x21: // WM_MOUSEACTIVATE, deliver clicks without stealing focus.

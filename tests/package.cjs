@@ -157,13 +157,13 @@ async function run(){
     }else assert(bytes.equals(load(file)),file+' differs');
   }
   assert.equal(Object.keys(bundle).filter(p=>p.startsWith('theme/')).length,8);
-  assert.equal(Object.keys(bundle).filter(p=>p.startsWith('wallpapers/')).length,13);
+  assert.equal(Object.keys(bundle).filter(p=>p.startsWith('wallpapers/')).length,14);
   for(const name of ['starlight','orbit','captain','hug','momo','sweet','dream','cruise','astral','moonrise']){
     const original=fs.readFileSync(path.join(__dirname,'../artwork/'+name+'.png'));
     assert(bundle['wallpapers/'+name+'.png'].equals(original));
     assert(bundle['media/'+name+'.webp'].length>0);
   }
-  for(const id of ['flight','oops','inspect']){
+  for(const id of ['flight','oops','inspect','launch']){
     const key='wallpapers/extras/'+id+'.png';
     assert(bundle[key].equals(fs.readFileSync(path.join(__dirname,'../artwork/'+id+'.png'))));
   }

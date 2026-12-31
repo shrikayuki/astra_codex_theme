@@ -29,7 +29,8 @@ async function run(){
       assert((await z.file(prefix+'Qunxing.exe').async('nodebuffer')).equals(bytes));
       assert.equal((await z.file(prefix+'星夜紫-可选配色.txt').async('text')).trim(),nativeCodes.Windows.nebula);
       const manual=await z.file(prefix+'使用说明.txt').async('text');
-      for(const term of ['开启自动陪伴','原来的','仅本次','关闭自动陪伴','托盘','54','内嵌','星轨界面','互动音效','轻柔','静音','固定完整星轨','登录预开并打开 Codex','只建桌面入口并打开','Codex · 群星','取消固定内嵌']) assert(manual.includes(term),term);
+      for(const term of ['星轨启航','单击画面','启动画面','重播','齿轮','收起','开启自动陪伴','原来的','仅本次','关闭自动陪伴','托盘','54','内嵌','星轨界面','互动音效','轻柔','静音','固定完整星轨','登录预开并打开 Codex','只建桌面入口并打开','Codex · 群星','取消固定内嵌']) assert(manual.includes(term),term);
+      assert(bytes.includes(fs.readFileSync(path.join(dir,'launch.jpg'))),'missing startup art');
       const catalog=JSON.parse(fs.readFileSync(path.join(dir,'assets/pet/index.json'),'utf8'));
       assert.equal(catalog.length,63);
       const effects=fs.readdirSync(path.join(dir,'assets/sound'));

@@ -1,17 +1,20 @@
 群星  /  QUNXING
-Codex 主题与素材包  4.5.0
+Codex 主题与素材包  4.6.0
 
 想直接看群星和星图，完整解压素材包，双击 index.html。要让壁纸和桌宠跟随原版 Codex，用下面的 Windows 自动陪伴包。
 
 Windows 自动陪伴 · 一份下载包含月上群星壁纸和 54 个精绘动作
 
 按系统架构选一个。大多数 Intel 或 AMD 电脑选 x64，Windows on Arm 选 ARM64。
-Windows x64    https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.5.0/Qunxing-Windows-x64.zip
-Windows ARM64  https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.5.0/Qunxing-Windows-arm64.zip
+Windows x64    https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.6.0/Qunxing-Windows-x64.zip
+Windows ARM64  https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.6.0/Qunxing-Windows-arm64.zip
 
 1. 先保存工作，完全退出 Microsoft Store 版 Codex 和旧版群星。完整解压到固定的新文件夹，双击 Qunxing.exe →「鲜明」→「固定完整星轨…」。
 2. 选「登录预开并打开 Codex」，群星会添加当前用户的启动项，今后登录 Windows 时自动打开带主题的原版 Codex。预开的进程仍在运行时，点原图标就能切回。若不想登录时打开 Codex，选「只建桌面入口并打开」。
 3. 两种方式都会创建桌面「Codex · 群星」，并立即打开 Codex。彻底退出后，点这个新入口即可再次加载完整星轨。原图标保持原样，用它新启动的普通会话只能显示随窗效果。
+
+双击 Qunxing.exe，或通过「Codex · 群星」新开 Codex，会看到「星轨启航」。单击画面即可跳过。主面板的「启动画面」会记住开关，「重播」可以单独看一遍。切回已运行的内嵌会话、只在托盘等待时都不会播放。
+点龙娘脚下的齿轮「设置」，依次可随机换动作、暂停或继续、切换音量、切换大小、打开更多设置，最后一个箭头收起整排按钮。音量有四档，大小从 75% 到 200% 共五档。拖动龙娘时，设置条会跟着移动。
 
 完整星轨把壁纸放到聊天文字下方，并装饰侧栏、消息、代码块和输入框。它使用权限较高的本机 Electron 私有调试管道，不开放网络端口。若版本或系统策略不支持，将回到随窗模式。请先正常退出 Codex，再退出群星，强行结束群星可能导致 Codex 一起退出。
 右键群星托盘图标，取消勾选「登录 Windows 时预开 Codex」可保留桌面入口。「更多设置 → 取消固定内嵌…」会关闭预开并移除新入口，之前单独开启的自动陪伴会保留。
@@ -85,7 +88,7 @@ CLI 的 /theme 负责代码和差异高亮。使用 /theme 重新选择原来的
 
 六、原画与参考
 
-wallpapers 里有 3 张宽屏星空图、7 张透明立绘，其中 moonrise.png 是月上群星，astral.png 是抱星立绘，extras 子目录另收录飞行、委屈和审查 3 张。
+wallpapers 里有 3 张宽屏星空图、7 张透明立绘，其中 moonrise.png 是月上群星，astral.png 是抱星立绘，extras 子目录另收录飞行、委屈、审查 3 张立绘和启动原画 launch.png。
 本主题根据龙娘角色参考图创作。它是独立作品，与 OpenAI、Codex 和第三方主题工具没有隶属关系。
 界面图标包含 Lucide 作品，许可文本已保留在 index.html 中。
 

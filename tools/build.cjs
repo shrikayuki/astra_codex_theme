@@ -101,7 +101,7 @@ async function main(){
     'skins/Qunxing-Skin-Switcher.zip':await zip(switchPack,'qunxing/'),
     'skins/Qunxing-Dream-Skin.zip':await zip(dreamPack,'qunxing/'),
     ...Object.fromEntries(art.map(({id})=>['wallpapers/'+id+'.png',read('artwork/'+id+'.png')])),
-    ...Object.fromEntries(['flight','oops','inspect'].map(id=>['wallpapers/extras/'+id+'.png',read('artwork/'+id+'.png')]))
+    ...Object.fromEntries(['flight','oops','inspect','launch'].map(id=>['wallpapers/extras/'+id+'.png',read('artwork/'+id+'.png')]))
   };
   for(const t of colors)for(const os of Object.keys(nativeCodes))
     files['theme/'+os+'/qunxing-'+t.id+'.txt']=nativeCodes[os][t.id];

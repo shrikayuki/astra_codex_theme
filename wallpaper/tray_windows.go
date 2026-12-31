@@ -16,15 +16,16 @@ import (
 )
 
 const (
-	uiClass     = "QunxingFollowWindow"
-	uiTitle     = "群星 · Codex 自动陪伴"
-	uiTrayEvent = 0x8001
-	uiRecall    = 0x8002
-	uiOpenStars = 0x8003
-	uiWidth     = 548
-	uiHeight    = 582
+	uiClass         = "QunxingFollowWindow"
+	uiTitle         = "群星 · Codex 自动陪伴"
+	uiTrayEvent     = 0x8001
+	uiRecall        = 0x8002
+	uiOpenStars     = 0x8003
+	uiDismissSplash = 0x8004
+	uiWidth         = 548
+	uiHeight        = 582
 	// GDI COLORREF values are BGR.
-	uiNight = 0x26180f
+	uiNight = 0x25110f
 	uiText  = 0xfff7f3
 	uiLilac = 0xffb9d6
 )
@@ -103,8 +104,8 @@ type uiStart struct {
 type uiPanel struct {
 	hwnd, instance, icon, brush, taskbarCreated uintptr
 	dpi                                         int
-	titleFont, bodyFont, labelFont              uintptr
-	buttons                                     [14]uintptr
+	bodyFont, labelFont                         uintptr
+	buttons                                     [16]uintptr
 	setupLines                                  [6]uintptr
 	setup                                       bool
 	lines                                       [4]uintptr
@@ -120,6 +121,7 @@ type uiPanel struct {
 	prefs                                       preferences
 	track                                       tracker
 	sky                                         overlay
+	intro                                       splashWindow
 	pet                                         *petWindow
 	tickRate                                    uintptr
 	lastShown, firstWindowBy                    time.Time
@@ -156,7 +158,7 @@ func (p *uiPanel) prepareArt() {
 	p.pixels = make([]byte, 4*w*h)
 	for y := range h {
 		// Fade the illustration into the panel behind the controls.
-		mix := min(150, max(0, 310-y))
+		mix := 150 * (256 - ramp(y, 180, 298)) / 256
 		for x := range w {
 			r, g, b, _ := art.At(x, y).RGBA()
 			for c, value := range []uint32{b >> 8, g >> 8, r >> 8} {
@@ -190,51 +192,14 @@ func (p *uiPanel) paint() {
 		at := uiRect{int32(p.px(28)), int32(p.px(y)), int32(p.px(510)), int32(p.px(y + 50))}
 		uiTextAt(dc, font, color, at, s, 0x20)
 	}
-	label(28, p.labelFont, uiLilac, "Q U N X I N G   /   C O D E X")
-	label(59, p.titleFont, uiText, "月上群星")
-	label(111, p.bodyFont, uiText, "完整星轨  ·  54 个动作  ·  8 种音效")
+	if len(p.pixels) == 0 {
+		label(56, p.labelFont, uiText, "群星   /   Codex 桌面主题")
+	}
+	label(139, p.bodyFont, uiText, "54 个动作   ·   8 种音效")
 	if p.setup {
 		label(190, p.labelFont, uiLilac, "固定完整星轨   /   选择打开方式")
 	} else {
 		label(190, p.labelFont, uiLilac, "壁纸浓度")
-	}
-}
-
-func (p *uiPanel) drawButton(i int, item *uiItem) {
-	caption := p.buttonLabel(i)
-	bg, fg := uintptr(0x453026), uintptr(uiText)
-	if i == 12 {
-		bg, fg = 0xf3ddad, uiNight
-	} else if i == 10 && p.preopen() {
-		bg, fg = 0xf3ddad, uiNight
-	} else if i == 7 && !p.prefs.PlainSky {
-		bg, fg = 0x543334, 0xffe2d2
-	} else if i == 8 && p.prefs.Sound > 0 {
-		bg, fg = 0x493725, 0xffefab
-	}
-	if i == p.choice || i == 9 || i == 11 {
-		bg, fg = uiLilac, uiNight
-	}
-	if item.state&1 != 0 {
-		bg, fg = 0xd689a9, uiNight
-	}
-	if item.state&4 != 0 {
-		bg, fg = 0x32231b, 0x83766c
-	}
-	dc, at := item.dc, item.area
-	uiUser.NewProc("FillRect").Call(dc, uintptr(unsafe.Pointer(&at)), p.brush)
-	pen, _, _ := uiGDI.NewProc("GetStockObject").Call(8) // NULL_PEN
-	brush, _, _ := uiGDI.NewProc("CreateSolidBrush").Call(bg)
-	oldPen, _, _ := uiGDI.NewProc("SelectObject").Call(dc, pen)
-	oldBrush, _, _ := uiGDI.NewProc("SelectObject").Call(dc, brush)
-	uiGDI.NewProc("RoundRect").Call(dc, 0, 0, uintptr(at.right), uintptr(at.bottom), p.px(16), p.px(16))
-	uiGDI.NewProc("SelectObject").Call(dc, oldBrush)
-	uiGDI.NewProc("SelectObject").Call(dc, oldPen)
-	uiGDI.NewProc("DeleteObject").Call(brush)
-	uiTextAt(dc, p.labelFont, fg, at, caption, 0x25)
-	if item.state&0x10 != 0 && item.state&0x200 == 0 {
-		at.left, at.top, at.right, at.bottom = 4, 4, at.right-4, at.bottom-4
-		uiUser.NewProc("DrawFocusRect").Call(dc, uintptr(unsafe.Pointer(&at)))
 	}
 }
 
@@ -258,6 +223,12 @@ func (p *uiPanel) buttonLabel(i int) string {
 		return "互动音效   ·   " + soundLabels[p.prefs.Sound]
 	case i == 9:
 		return p.starLabel()
+	case i == 14 && p.prefs.SkipSplash:
+		return "启动画面   ·   关"
+	case i == 14:
+		return "启动画面   ·   开"
+	case i == 15:
+		return "重播"
 	case i == 11:
 		return "登录预开并打开 Codex"
 	case i == 12:
@@ -280,7 +251,7 @@ func (p *uiPanel) createControls() bool {
 			uintptr(unsafe.Pointer(uiString(label))), 0x50000000|style, p.px(x), p.px(y), p.px(w), p.px(h), p.hwnd, id, p.instance, 0)
 		return handle
 	}
-	p.titleFont, p.bodyFont, p.labelFont = p.font(34, 700), p.font(14, 400), p.font(15, 600)
+	p.bodyFont, p.labelFont = p.font(14, 400), p.font(15, 600)
 	for i := range p.lines {
 		line := create("STATIC", "", 0x80|0x4000, uintptr(30+i), 28, []int{391, 417, 447, 472}[i], 492, 22)
 		if line == 0 {
@@ -313,6 +284,10 @@ func (p *uiPanel) createControls() bool {
 			x, y, w, h = 28, 330, 240, 41
 		case 10:
 			x, y, w, h = 280, 330, 240, 41
+		case 14:
+			x, y, w, h = 276, 181, 154, 32
+		case 15:
+			x, y, w, h = 442, 181, 78, 32
 		case 11, 12, 13:
 			x, y, w, h = 28, []int{282, 375, 521}[i-11], 492, 41
 		}
@@ -321,7 +296,7 @@ func (p *uiPanel) createControls() bool {
 			return false
 		}
 		p.buttons[i] = b
-		if i >= 11 {
+		if setupButton(i) {
 			uiUser.NewProc("ShowWindow").Call(b, 0)
 		}
 	}
@@ -347,7 +322,7 @@ func (p *uiPanel) refreshText() {
 	for i, text := range []string{intro, detail, tip, action} {
 		uiSet(p.lines[i], text)
 	}
-	for _, i := range []int{4, 5, 6, 7, 8, 9, 10} {
+	for _, i := range []int{4, 5, 6, 7, 8, 9, 10, 14} {
 		uiSet(p.buttons[i], p.buttonLabel(i))
 		uiUser.NewProc("InvalidateRect").Call(p.buttons[i], 0, 0)
 	}
@@ -356,6 +331,7 @@ func (p *uiPanel) notice(message string) {
 	uiUser.NewProc("MessageBoxW").Call(p.hwnd, uintptr(unsafe.Pointer(uiString(message))), uintptr(unsafe.Pointer(uiString(uiTitle))), 0x30)
 }
 func (p *uiPanel) restore() {
+	p.finishSplash(false)
 	p.readStart()
 	p.refreshText()
 	uiUser.NewProc("ShowWindow").Call(p.hwnd, 9)
@@ -465,7 +441,7 @@ func (p *uiPanel) action(index int) {
 		return
 	}
 	if p.setup {
-		if index < 11 {
+		if !setupButton(index) {
 			return
 		}
 		p.setupVisible(false)
@@ -502,6 +478,10 @@ func (p *uiPanel) action(index int) {
 		p.pinOrOpen()
 	case index == 10:
 		p.togglePreopen()
+	case index == 14:
+		p.menuChoice(7)
+	case index == 15:
+		p.menuChoice(8)
 	}
 }
 
@@ -642,6 +622,7 @@ func uiProc(window uintptr, code uint32, w, l uintptr) uintptr {
 		p.close()
 		return 0
 	case 0x02: // WM_DESTROY
+		p.finishSplash(false)
 		if p.tray {
 			p.notify(2)
 		}
@@ -684,6 +665,11 @@ func uiProc(window uintptr, code uint32, w, l uintptr) uintptr {
 	case uiRecall:
 		p.restore()
 		return 0
+	case uiDismissSplash:
+		if w == p.intro.hwnd {
+			p.finishSplash(true)
+		}
+		return 0
 	case uiTrayEvent:
 		if p.tray && w == 1 {
 			if l == 0x202 {
@@ -696,6 +682,8 @@ func uiProc(window uintptr, code uint32, w, l uintptr) uintptr {
 	case 0x113: // WM_TIMER
 		if w == 1 {
 			p.poll()
+		} else if w == splashTimer {
+			p.stepSplash(time.Now())
 		}
 		return 0
 	default:
@@ -781,6 +769,7 @@ func (p *uiPanel) open() bool {
 	if err != nil {
 		return false
 	}
+	p.pet.dock.choose = p.menuChoice
 	p.pet.sound.volume = p.prefs.Sound
 	p.pet.setSize(p.prefs.Size)
 	p.pet.setOriginal(p.prefs.Original)
@@ -788,16 +777,21 @@ func (p *uiPanel) open() bool {
 	if p.enabled {
 		p.installTray()
 	}
-	if !p.quiet || !p.tray {
+	if !p.quiet {
+		if !p.playSplash(splashPanel) {
+			p.restore()
+		}
+	} else if !p.tray {
 		p.restore()
 	}
-	if origin == fromDesktop || origin == fromLogin {
+	if p.quiet && (origin == fromDesktop || origin == fromLogin) {
 		p.requestStars(origin)
 	}
 	return true
 }
 
 func (p *uiPanel) run() {
+	defer p.finishSplash(false)
 	defer p.sky.canvas.close()
 	defer p.pet.close()
 	defer p.sky.hide()
@@ -809,6 +803,10 @@ func (p *uiPanel) run() {
 			break
 		}
 		if m.code == 0x100 {
+			if m.w == 27 && p.intro.hwnd != 0 {
+				p.finishSplash(true)
+				continue
+			}
 			switch m.w {
 			case 27:
 				p.close()

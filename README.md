@@ -2,11 +2,23 @@
 
 # 群星 · Codex 龙娘主题
 
-v4.5.0　·　固定完整星轨　·　8 种互动音效　·　54 个精绘动作
+v4.6.0　·　星轨启航　·　桌宠快捷设置　·　54 个精绘动作　·　8 种互动音效
 
 **[下载 Windows x64][win]**　·　[Windows ARM64][arm]　·　**[下载星轨试听页][listen]**　·　[更新记录][release]
 
 </div>
+
+![星轨启航 · 龙娘手中的金星和流动的星轨](docs/showcase/launch.webp)
+
+双击 `Qunxing.exe` 打开 Windows 设置面板，或点桌面「Codex · 群星」新开 Codex，龙娘会托起一颗金星。**单击就能跳过**约 1.8 秒的启动画面。主面板可关闭或重播，群星会记住开关。切回已运行的内嵌会话、仅在托盘等待时都不会播放。
+
+### 点一下龙娘脚下的「设置」
+
+<img src="docs/showcase/pet-chip.webp" width="37%" alt="收起时，龙娘脚下只有一枚设置按钮">　<img src="docs/showcase/pet-dock.webp" width="37%" alt="展开后，可随机播放、暂停、调节音量与大小、打开更多设置或收起">
+
+从左到右可以**随机换动作、暂停或继续、调音量、改大小、打开更多设置、收起**。音量从静音到响亮共四档，大小从 75% 到 200% 共五档。拖动龙娘时按钮会跟着走。Windows 的随窗和内嵌两种模式都能用。
+
+## 星轨聊天界面
 
 ![星轨内嵌模式的模拟对话，侧栏星图、选中会话的金星、发光输入框和右侧龙娘](docs/showcase/wallpaper-chat.webp)
 
@@ -32,11 +44,11 @@ v4.5.0　·　固定完整星轨　·　8 种互动音效　·　54 个精绘动
 
 ### 只用随窗壁纸
 
-![自动陪伴模式的实际窗口装饰、月上群星与左下角的摸头动作](docs/showcase/follow.webp)
+![自动陪伴模式的窗口装饰、月上群星与龙娘脚下的设置条](docs/showcase/follow.webp)
 
 独立半透明图层覆盖前台窗口，鼠标点击和滚轮可穿透。右侧龙娘清晰，正文区较淡，上下沿有紫晶光轨，宽窗口左侧显示星盘。切走或最小化时默认收起。两种模式共用「星轨界面」开关，关闭后可只留壁纸。原生配色码无需导入。
 
-<sub>随窗图及设置截图来自 Wine 中的 Windows x64 程序。内嵌测试用 Windows 和 Linux 的离线 Electron 示例程序模拟聊天页，未连接真实账号，也未在实体 Windows 的商店版 Codex 上验证。</sub>
+<sub>启动画面、桌宠、随窗图及设置截图来自 Wine 中的 Windows x64 程序。内嵌测试使用离线 Electron 示例程序模拟聊天页，未连接真实账号，尚未在实体 Windows 的商店版 Codex 上验证。</sub>
 
 ## 八种声音，只有互动时才会响
 
@@ -127,10 +139,10 @@ node tests/orbit-preview.cjs
 
 群星是独立的非官方主题，与 OpenAI 和第三方换肤工具没有隶属关系。
 
-[win]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.5.0/Qunxing-Windows-x64.zip
-[arm]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.5.0/Qunxing-Windows-arm64.zip
-[full]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.5.0/Qunxing-Codex.zip
-[linux]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.5.0/Qunxing-Linux-x64.zip
-[sums]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.5.0/SHA256SUMS.txt
-[listen]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.5.0/Qunxing-Star-Preview.html
-[release]: https://github.com/shrikayuki/astra_codex_theme/releases/tag/v4.5.0
+[win]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.6.0/Qunxing-Windows-x64.zip
+[arm]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.6.0/Qunxing-Windows-arm64.zip
+[full]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.6.0/Qunxing-Codex.zip
+[linux]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.6.0/Qunxing-Linux-x64.zip
+[sums]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.6.0/SHA256SUMS.txt
+[listen]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.6.0/Qunxing-Star-Preview.html
+[release]: https://github.com/shrikayuki/astra_codex_theme/releases/tag/v4.6.0
