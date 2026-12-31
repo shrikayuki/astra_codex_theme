@@ -8,7 +8,11 @@ fs.mkdirSync(out,{recursive:true});
 const fixture=fs.readFileSync(path.join(__dirname,'wallpaper-fixture.html'),'utf8');
 const baseStyle=fixture.match(/<style>([\s\S]+?)<\/style>/)[1];
 const documentHTML=fixture.replace(/<style>[\s\S]+?<\/style>/,'<link href="app://-/fixture.css" rel="stylesheet">');
+const pending=documentHTML.replace(/<main\b[\s\S]*?<\/main>/,'<template id="pending-chat">$&</template>');
 app.enableSandbox();
+// A resident client can stay alive between its last closed chat window and
+// the next launch from its usual icon.
+app.on('window-all-closed',()=>{});
 app.commandLine.appendSwitch('force-prefers-reduced-motion');
 app.commandLine.appendSwitch('host-resolver-rules','MAP * ~NOTFOUND');
 protocol.registerSchemesAsPrivileged([{scheme:'app',privileges:{standard:true,secure:true}}]);
@@ -18,11 +22,11 @@ app.whenReady().then(async()=>{
   ses.webRequest.onBeforeRequest(({url},reply)=>reply({cancel:!url.startsWith('app://-/')&&!url.startsWith('data:')}));
   ses.protocol.handle('app',req=>req.url==='app://-/fixture.css'
     ? new Response(baseStyle,{headers:{'Content-Type':'text/css'}})
-    : new Response(documentHTML,{headers:{'Content-Type':'text/html; charset=UTF-8',
+    : new Response(req.url.endsWith('?pending')?pending:documentHTML,{headers:{'Content-Type':'text/html; charset=UTF-8',
     'Content-Security-Policy':"default-src 'none'; style-src 'self'; img-src data:; script-src 'none'; connect-src 'none'"}}));
   const make=()=>new BrowserWindow({width:1440,height:900,show:true,enableLargerThanScreen:true,frame:false,
     webPreferences:{session:ses,backgroundThrottling:false,sandbox:true,nodeIntegration:false,contextIsolation:true}});
-  const win=make(),wc=win.webContents;
+  let win=make(),wc=win.webContents;
   const evaluate=s=>wc.executeJavaScript(s);
   const state=()=>evaluate(`(() => {
     const root=document.querySelector("main,[data-layout=current]"),css=getComputedStyle(root);
@@ -321,6 +325,31 @@ app.whenReady().then(async()=>{
   assert.equal(await hasStars(),false);
   await center('[aria-label="Send message"]');
   console.log('Rich editor, localized controls and Markdown fallback passed');
+  const reopen=async query=>{
+    win.destroy();
+    await wait(120);
+    win=make();wc=win.webContents;
+    await win.loadURL('app://-/index.html?'+query);
+  };
+  console.log('CHOOSE off');
+  await expect(()=>evaluate("getComputedStyle(document.querySelector('aside')).backgroundImage==='none'"),'Off before closing');
+  await reopen('empty');
+  await wait(350);
+  assert.equal((await state()).image,false);
+  assert.deepEqual(await orbit(),[]);
+  console.log('CHOOSE bright');
+  await expect(async()=>(await state()).level==='.28','Enabling a new chat after off');
+  await verifyDecorations();
+  await reopen('pending');
+  assert.equal(await evaluate("!!document.querySelector('main')"),false);
+  await wait(1250);
+  await evaluate("const pending=document.querySelector('#pending-chat');pending.replaceWith(pending.content)");
+  await expect(async()=>(await state()).level==='.28','Restoring a delayed chat without a settings change');
+  await verifyDecorations();
+  // Leave enough time for a full verification tick even if the shell was
+  // mounted just after a failed check.
+  await wait(2150);
+  console.log('Resident session preserved off and restored star UI on a delayed new window');
   console.log('Fixture passed');
   app.quit();
 }).catch(err=>{console.error(err);app.exit(1)});

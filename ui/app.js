@@ -355,14 +355,14 @@ function petPath(){
   return base+currentPack().id;
 }
 function desktopPack(){
-  return `<div class="guide-entry qx-roaming"><b>Windows 自动陪伴 · 星轨界面</b>
-    <p>解压到固定文件夹，双击 <code>Qunxing.exe</code> →「鲜明」→「开启自动陪伴」。</p>
-    <p>照常打开原版 Codex 或切回原窗口，无需重启。Codex 在前台时，透明随窗图层会铺满窗口，鼠标点击可穿透壁纸。龙娘会随机播放 54 个精绘动作。点「星轨界面」开关星图与光轨，点「互动音效」切换音量。摸头、拖放、点播时会发声，待机时保持安静。</p>
+  return `<div class="guide-entry qx-roaming"><b>Windows 自动陪伴 · 固定完整星轨</b>
+    <p>解压后双击 <code>Qunxing.exe</code> →「鲜明」→「固定完整星轨」。只想随窗显示可选「开启自动陪伴」。</p>
+    <p>选「登录预开并打开 Codex」，以后登录 Windows 时会打开带完整星轨的原版 Codex。进程还在就点原图标切回，彻底退出后点桌面「Codex · 群星」重开。普通窗口在前台时可用随窗壁纸。龙娘随机播放 54 个精绘动作。</p>
     <div class="buttons">${['x64','arm64'].map(arch=>`<a class="sub-btn" rel="noopener noreferrer" target="_blank" href="${KIT.release}/Qunxing-Windows-${arch}.zip">${i('Download')}Windows ${arch==='x64'?'x64':'ARM64'}</a>`).join('')}</div>
     <details><summary>登录启动、显示状态与内嵌模式</summary>
-      <p>开启后，当前用户的「启动」文件夹会出现群星快捷方式。下次登录时群星在托盘等待，不会代开 Codex。只想试用可选「仅本次」。</p>
-      <p>左键点托盘图标查看最近的显示状态。右键可选「召回桌宠」。选择「关闭自动陪伴」会移除快捷方式。输入 <code>/pet</code> 可隐藏 Codex 自带桌宠。</p>
-      <p>想把图放在文字下方，给会话、侧栏和输入框加上星轨样式，可先保存工作并完全退出商店版 Codex，再手动选「试用内嵌壁纸（需重开 Codex）」。此模式仅本次使用高权限的本机 Electron 私有调试管道，请勿强行结束群星。</p>
+      <p>请先保存工作，完全退出商店版 Codex，再设置内嵌。选「只建桌面入口并打开」可避免登录预开。两种方式都能在「更多设置」取消固定内嵌。</p>
+      <p>「登录预开」会加当前用户启动项。「开启自动陪伴」仅让群星登录时随窗待命。「仅本次」不会新增快捷方式。点托盘图标查看状态，「关闭自动陪伴」可移除启动项。输入 <code>/pet</code> 可隐藏 Codex 自带桌宠。</p>
+      <p>内嵌使用高权限的本机 Electron 私有调试管道。退出时先正常关闭 Codex，再退出群星。若手动从原图标冷启动，先用随窗模式，退出后再从新入口打开即可。</p>
     </details></div>`;
 }
 function petPanel(){

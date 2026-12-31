@@ -1,8 +1,17 @@
 群星 · Windows 版 Codex 原生桌宠
 
 此包安装 8 款可选的原生桌宠，每款由 Codex 触发 9 个动作。
-想让壁纸和一只随机做 54 个动作的精绘龙娘跟随原版 Codex，请下载 Windows 陪伴包，解压到固定目录。首次双击 Qunxing.exe，点「开启自动陪伴」。以后照常打开 Codex 即可。
-https://github.com/shrikayuki/astra_codex_theme/releases/tag/v4.4.0
+想要完整星轨、壁纸和一只随机做 54 个动作的龙娘，请另下 Windows 陪伴包。
+https://github.com/shrikayuki/astra_codex_theme/releases/tag/v4.5.0
+
+先保存工作并完全退出商店版 Codex，解压陪伴包到固定目录。双击 Qunxing.exe →「鲜明」→「固定完整星轨…」。
+•「登录预开并打开 Codex」会添加群星启动项，登录 Windows 时自动打开带主题的原版 Codex。预开的进程还在时，可以点原图标切回。
+•「只建桌面入口并打开」不会在登录时启动 Codex。两种方式都会创建桌面「Codex · 群星」，彻底退出 Codex 后请点这个新入口重新加载完整星轨。
+内嵌使用权限较高的本机 Electron 私有调试管道，不开网络端口。请先退出 Codex，再退出群星。「更多设置 → 取消固定内嵌…」关闭预开并移除新入口。
+只要随窗壁纸和桌宠可选「开启自动陪伴」，登录时在托盘等待，无需调试权限。之前单独开启的自动陪伴会保留，选「关闭自动陪伴」可移除登录启动项。
+
+安装本包的原生桌宠
+
 本包的 wallpapers 目录另附月牙版和亮卡版两张宽屏龙娘壁纸，以及透明立绘。
 
 1. 右键点 ZIP 文件，选择「全部解压」。打开 Qunxing-Codex-Install 文件夹。

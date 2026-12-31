@@ -8,7 +8,7 @@ const {go,compile,digest,architectures,ensureModules}=require('./windows-go.cjs'
 const {nativeCodes}=require('../theme/exports.cjs');
 const root=path.resolve(__dirname,'..');
 const source=path.join(root,'wallpaper');
-const cache=path.join(root,'.cache','v44','wallpaper');
+const cache=path.join(root,'.cache','v45','wallpaper');
 const executable=cpu=>path.join(cache,cpu,'Qunxing.exe');
 const archive=cpu=>path.join(root,'dist','Qunxing-Windows-'+cpu+'.zip');
 

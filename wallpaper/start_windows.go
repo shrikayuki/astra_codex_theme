@@ -137,6 +137,7 @@ func installedCodex() (string, error) {
 }
 
 type childProcess struct {
+	pid    uint32
 	reader io.ReadCloser
 	writer io.WriteCloser
 	done   <-chan struct{}
@@ -294,11 +295,12 @@ func startWithPipe(path string) (*childProcess, error) {
 		return nil, err
 	}
 	started = true
+	pid, _, _ := uiKernel.NewProc("GetProcessId").Call(uintptr(handle))
 	done := make(chan struct{})
 	go func() {
 		syscall.WaitForSingleObject(handle, syscall.INFINITE)
 		syscall.CloseHandle(handle)
 		close(done)
 	}()
-	return &childProcess{reader: reader, writer: writer, done: done}, nil
+	return &childProcess{reader: reader, writer: writer, done: done, pid: uint32(pid)}, nil
 }

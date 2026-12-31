@@ -29,7 +29,7 @@ async function run(){
       assert((await z.file(prefix+'Qunxing.exe').async('nodebuffer')).equals(bytes));
       assert.equal((await z.file(prefix+'星夜紫-可选配色.txt').async('text')).trim(),nativeCodes.Windows.nebula);
       const manual=await z.file(prefix+'使用说明.txt').async('text');
-      for(const term of ['开启自动陪伴','原来的','仅本次','关闭自动陪伴','托盘','54','内嵌','星轨界面','互动音效','轻柔','静音']) assert(manual.includes(term),term);
+      for(const term of ['开启自动陪伴','原来的','仅本次','关闭自动陪伴','托盘','54','内嵌','星轨界面','互动音效','轻柔','静音','固定完整星轨','登录预开并打开 Codex','只建桌面入口并打开','Codex · 群星','取消固定内嵌']) assert(manual.includes(term),term);
       const catalog=JSON.parse(fs.readFileSync(path.join(dir,'assets/pet/index.json'),'utf8'));
       assert.equal(catalog.length,63);
       const effects=fs.readdirSync(path.join(dir,'assets/sound'));
@@ -39,7 +39,7 @@ async function run(){
         assert(cue.length<50000 && bytes.includes(cue),'missing or oversized effect '+file);
       }
       for(let i=0;i<63;i++)assert(bytes.includes(fs.readFileSync(path.join(dir,'assets/pet/'+i+'.webp'))));
-      for(const api of ['UpdateLayeredWindow','GetForegroundWindow','GetPackageFamilyName','SHGetFolderPathW','CoCreateInstance','PlaySoundW'])assert(bytes.includes(Buffer.from(api)),api);
+      for(const api of ['UpdateLayeredWindow','GetForegroundWindow','GetPackageFamilyName','SHGetFolderPathW','CoCreateInstance','PlaySoundW','FindWindowExW','ShowWindowAsync'])assert(bytes.includes(Buffer.from(api)),api);
       assert((await z.file(prefix+'Go-LICENSE.txt').async('text')).includes('golang.org/x/image'));
       assert(fs.statSync(archive(cpu)).size<25*1024*1024);
       assert(!Object.keys(z.files).some(k=>k.endsWith('.exe')&&k!==prefix+'Qunxing.exe'));

@@ -7,7 +7,7 @@ import (
 )
 
 func (p *uiPanel) popup() {
-	if p.inMenu || p.pet == nil {
+	if p.inMenu || p.setup || p.pet == nil || p.confirming || p.result != nil {
 		return
 	}
 	p.inMenu = true
@@ -39,6 +39,12 @@ func (p *uiPanel) popup() {
 	sep := func() { appendItem.Call(menu, 0x800, 0, 0) }
 	p.readStart()
 	item(menu, 1, "群星 · 打开设置", false)
+	item(menu, 4, p.starLabel(), false)
+	item(menu, 5, "登录 Windows 时预开 Codex", p.preopen())
+	if p.prefs.Launch != "" || p.desktop != unlinked {
+		item(menu, 6, "取消固定内嵌…", false)
+	}
+	sep()
 	if p.shortcut != unlinked {
 		item(menu, 2, "关闭自动陪伴", false)
 	} else {
@@ -51,7 +57,9 @@ func (p *uiPanel) popup() {
 	}
 	item(menu, 14, "星轨界面", !p.prefs.PlainSky)
 	if p.child == nil {
-		item(menu, 15, "试用内嵌壁纸（需重开 Codex）…", false)
+		if p.prefs.Launch == "" {
+			item(menu, 15, "仅本次试用内嵌壁纸…", false)
+		}
 	} else if p.native {
 		item(menu, 16, "切换到随窗壁纸", false)
 	} else {
@@ -104,6 +112,15 @@ func (p *uiPanel) menuChoice(selected uintptr) {
 	switch {
 	case selected == 1 || selected == 3:
 		p.restore()
+		return
+	case selected == 4:
+		p.pinOrOpen()
+		return
+	case selected == 5:
+		p.togglePreopen()
+		return
+	case selected == 6:
+		p.configureLaunch("", false)
 		return
 	case selected == 2:
 		p.setFollow(false)

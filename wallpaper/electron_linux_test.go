@@ -48,7 +48,23 @@ func TestElectron(t *testing.T) {
 	defer timer.Stop()
 	levels := make(chan string, 8)
 	finished := make(chan struct{})
-	go func() { defer close(finished); manage(r, w, done, levels, func(s string) { t.Log("wallpaper:", s) }) }()
+	restored := false
+	go func() {
+		defer close(finished)
+		waiting := false
+		manage(r, w, done, levels, func(s string) {
+			t.Log("wallpaper:", s)
+			if s == waitingChat {
+				waiting = true
+			}
+			if strings.HasPrefix(s, "已核对内嵌样式") {
+				if waiting && strings.HasSuffix(s, "鲜明") {
+					restored = true
+				}
+				waiting = false
+			}
+		})
+	}()
 	scan := bufio.NewScanner(log)
 	passed := false
 	for scan.Scan() {
@@ -69,5 +85,8 @@ func TestElectron(t *testing.T) {
 	}
 	if !passed {
 		t.Fatal("Fixture did not complete")
+	}
+	if !restored {
+		t.Fatal("no computed-style confirmation for the reopened chat")
 	}
 }

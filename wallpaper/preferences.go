@@ -11,6 +11,8 @@ type preferences struct {
 	Size                           int
 	Sound                          int
 	PlainSky                       bool
+	Launch                         launchMode `json:",omitempty"`
+	AddedFollow                    bool       `json:",omitempty"`
 	Hidden, Original, Paused, Keep bool
 }
 
@@ -24,6 +26,12 @@ func preferenceFile() string {
 	return filepath.Join(root, "Qunxing-Codex", "appearance.json")
 }
 func validPreferences(s preferences) preferences {
+	if s.Launch != desktopStars && s.Launch != loginStars {
+		s.Launch = ""
+	}
+	if s.Launch != loginStars {
+		s.AddedFollow = false
+	}
 	if s.Level < 0 || s.Level > 3 {
 		s.Level = 1
 	}
@@ -54,24 +62,25 @@ func loadPreferences() preferences {
 	return validPreferences(p)
 }
 
-// Store appearance and audio choices only. No target path, arguments, window metadata,
+// Store appearance, audio and launch choices only. No target path, arguments, window metadata,
 // account details or conversation content are saved.
-func (s preferences) save() {
+func (s preferences) save() bool {
 	path := preferenceFile()
 	if path == "" {
-		return
+		return false
 	}
 	dir := filepath.Dir(path)
 	if os.MkdirAll(dir, 0700) != nil {
-		return
+		return false
+	}
+	if st, err := os.Lstat(path); !os.IsNotExist(err) && (err != nil || !st.Mode().IsRegular()) {
+		return false
 	}
 	file, err := os.CreateTemp(dir, "appearance-*.tmp")
 	if err != nil {
-		return
+		return false
 	}
 	defer os.Remove(file.Name())
 	err = json.NewEncoder(file).Encode(validPreferences(s))
-	if file.Close() == nil && err == nil {
-		_ = os.Rename(file.Name(), path)
-	}
+	return file.Close() == nil && err == nil && os.Rename(file.Name(), path) == nil
 }

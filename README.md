@@ -2,7 +2,7 @@
 
 # 群星 · Codex 龙娘主题
 
-v4.4.0　·　星轨界面　·　8 种互动音效　·　54 个精绘动作
+v4.5.0　·　固定完整星轨　·　8 种互动音效　·　54 个精绘动作
 
 **[下载 Windows x64][win]**　·　[Windows ARM64][arm]　·　**[下载星轨试听页][listen]**　·　[更新记录][release]
 
@@ -10,36 +10,37 @@ v4.4.0　·　星轨界面　·　8 种互动音效　·　54 个精绘动作
 
 ![星轨内嵌模式的模拟对话，侧栏星图、选中会话的金星、发光输入框和右侧龙娘](docs/showcase/wallpaper-chat.webp)
 
-<sub>上图为可选内嵌模式在 Electron 示例页中的渲染。日常自动模式使用独立随窗图层，实测效果见下图。两者都未连接真实账户。</sub>
+<sub>内嵌效果来自 Electron 模拟聊天页。壁纸位于聊天文字下方，侧栏以金星标出当前会话，消息、代码块、输入框和发送按钮使用独立的星轨样式。[浅色外观](docs/showcase/orbit-light.webp) · [输入框聚焦](docs/showcase/orbit-focus.webp)</sub>
 
-**先摸摸她的龙角。** 保存[星轨试听页][listen]，用浏览器打开即可。选左侧八种声音，试试龙娘的不同动作，或切换深浅外观。页面只在本地演示，不会安装或更改 Codex。
+## 设置一次，以后直接打开
 
-| 星轨界面 | 在哪里开启 | 能看到什么 |
+1. 下载一份 **[Windows x64][win]**（大多数 Intel / AMD 电脑）或 [Windows ARM64][arm]。保存工作，从菜单完全退出 Microsoft Store 版 Codex，再从托盘退出旧版群星。
+2. 完整解压到固定的新文件夹，例如「文档\群星」。双击 `Qunxing.exe`，选 **鲜明 → 固定完整星轨…**。
+3. 想继续点原来的 Codex 图标，选 **登录预开并打开 Codex**。现在和以后每次登录 Windows，群星都会打开带完整主题的原版 Codex。只要这个进程还在，点原图标就能切回，聊天页刷新或重开窗口后也会重新加载样式。
+
+<img src="docs/showcase/follow-panel.png" width="46%" alt="第一步，在设置面板选择鲜明和固定完整星轨">　<img src="docs/showcase/start-choice.png" width="46%" alt="第二步，选择登录预开或只建桌面入口">
+
+**彻底退出 Codex 后，要点桌面「Codex · 群星」重新打开完整主题。** 两种选择都会创建这个入口。它会启动本机的原版 Codex、加载星轨与龙娘壁纸，并显示同一只桌宠，无须每次再进托盘。群星不修改商店包或原图标。用原图标从零启动时，原版不会自行载入内嵌样式。
+
+| 希望怎样用 | 在群星里选 | 以后怎么打开 |
 | --- | --- | --- |
-| **随窗** | 首次开启自动陪伴，之后直接打开原版 Codex | 窗口上下的紫晶光轨、左侧星盘和桌宠。窄窗口自动收起星盘，文字区的壁纸淡化。 |
-| **内嵌** | 先保存工作并退出商店版 Codex，再从[托盘手动开启](#内嵌模式) | 侧栏选中行亮起金星，用户消息、回复和代码块分层显示。输入框聚焦时亮起蓝紫光边，发送按钮带渐变。 |
+| 登录后随时能用完整星轨 | 固定完整星轨 → **登录预开并打开 Codex** | 登录时预开。原进程仍在，用原图标切回。 |
+| 用时再开完整星轨 | 固定完整星轨 → **只建桌面入口并打开** | 点「Codex · 群星」。不新增登录启动项。 |
+| 只要随窗壁纸和桌宠 | 主面板 → **开启自动陪伴** | 登录时只有群星在托盘等待，用原图标照常启动。 |
 
-两种模式共用 **星轨界面** 开关，关闭后只保留壁纸。内嵌样式会跟随 Codex 深浅配色。[浅色预览](docs/showcase/orbit-light.webp) · [输入框聚焦](docs/showcase/orbit-focus.webp)
+内嵌模式使用权限较高的本机 Electron 私有调试管道。**请先保存工作并正常退出 Codex，再退出群星。** 不支持内嵌的客户端可用随窗模式。[内嵌权限与兼容性](#内嵌模式)
+
+### 只用随窗壁纸
 
 ![自动陪伴模式的实际窗口装饰、月上群星与左下角的摸头动作](docs/showcase/follow.webp)
 
-<sub>随窗效果来自 Wine 中运行的 Windows x64 程序，底层为模拟对话窗口。未在实体 Windows 客户端上验证。实际效果会随窗口尺寸、配色和 Codex 版本变化。</sub>
+独立半透明图层覆盖前台窗口，鼠标点击和滚轮可穿透。右侧龙娘清晰，正文区较淡，上下沿有紫晶光轨，宽窗口左侧显示星盘。切走或最小化时默认收起。两种模式共用「星轨界面」开关，关闭后可只留壁纸。原生配色码无需导入。
 
-## 第一次设置，之后照常打开 Codex
-
-大多数 Intel 或 AMD 电脑选 **[Windows x64][win]**，Windows on Arm 选 **[ARM64][arm]**。只需下载一份，壁纸和桌宠都在里面。
-
-1. **退出旧版群星。** 若之前用旧版壁纸启动器打开过 Codex，先保存工作、正常退出 Codex，再退出旧版群星。
-2. **完整解压到固定的新文件夹**，例如「文档\群星」。双击 `Qunxing.exe`，选 **鲜明 → 开启自动陪伴**。只想先试一下可点「仅本次」。
-3. **点原来的 Codex 图标**，已经打开就直接切回主窗口。右侧出现月亮上的龙娘，桌宠在窗口一角活动。切到其他应用、最小化或退出 Codex 时，两者默认收起。
-
-<img src="docs/showcase/follow-panel.png" width="490" alt="群星设置面板，选择鲜明和开启自动陪伴">
-
-「开启自动陪伴」在当前用户的「启动」文件夹创建 `群星 · Codex 自动陪伴.lnk`。之后每次登录 Windows，群星会在托盘等待，不会替你打开 Codex。请保留解压目录。仅本次不会添加启动项。
-
-**壁纸怎样显示？** Codex 的原生配色码不包含背景图。日常模式用独立的半透明图层覆盖前台 Codex 窗口，鼠标能穿透壁纸。右侧的龙娘最清晰，正文和输入区上方较淡。无需管理员权限或调试连接，不改 Codex 安装文件和快捷方式，不截屏，也不读取聊天内容。
+<sub>随窗图及设置截图来自 Wine 中的 Windows x64 程序。内嵌测试用 Windows 和 Linux 的离线 Electron 示例程序模拟聊天页，未连接真实账号，也未在实体 Windows 的商店版 Codex 上验证。</sub>
 
 ## 八种声音，只有互动时才会响
+
+**[下载星轨试听页][listen]**，用浏览器打开。点龙娘、选择动作，或点「依次试听」。页面只在本地演示，不会安装或更改 Codex。
 
 | 动作 | 听到的声音 |
 | --- | --- |
@@ -64,25 +65,28 @@ Windows 版默认为 **轻柔**。点击面板里的「互动音效」循环切�
 
 ## 壁纸没出现时
 
-先将 **Windows 桌面版 Codex 主窗口**放大并切到前台，稍等片刻，然后左键点托盘里的龙娘图标，查看上次识别时间和显示状态。
+点托盘图标打开群星面板，检查状态和「星轨界面」开关。完整样式生效后会显示「已核对内嵌样式」及浓度。
 
 | 看到的情况 | 怎么处理 |
 | --- | --- |
-| 一直显示等待 Codex | 使用原版桌面主窗口。网页、终端、普通 ChatGPT 窗口和过小的浮窗都不会触发。 |
-| 已识别 Codex，壁纸很淡或关闭 | 右键托盘 → 壁纸浓度 → **鲜明**，再切回 Codex 看右侧。深色外观更适合这张壁纸。 |
-| 壁纸可见，找不到桌宠 | 右键托盘 → **召回桌宠**。 |
-| 重新登录后没有托盘图标 | 检查托盘折叠区和 Windows「设置 → 应用 → 启动」。若移动过文件夹，在新位置重新开启自动陪伴。 |
-| 想停用或卸载 | 选 **关闭自动陪伴** 移除登录启动项，然后关闭面板并删除解压目录。「退出群星」只退出本次。 |
+| 只有星盘和边框，消息没变 | 如果是从原图标全新启动的普通会话，请保存工作、正常退出，然后点「Codex · 群星」。群星不会强制重启或关闭现有任务。 |
+| 提示等待聊天区 | 切换到对话页。登录、选项目或加载慢时会先显示随窗壁纸，聊天区出现后自动重试。 |
+| 登录时没能预开 | 确认面板中「登录预开 Codex」为开，查看 Windows「设置 → 应用 → 启动」。若另有入口也在登录时启动 Codex，请避免两者抢先打开。 |
+| 移动过文件夹或升级版本 | 退出旧版，从新位置运行 `Qunxing.exe`，点「修复内嵌入口」并重新选择打开方式。群星会保护同名的无关快捷方式。 |
+| 随窗壁纸太淡或没看到 | 放大桌面版主窗口，调至「鲜明」后切回前台。浏览器、终端、普通 ChatGPT 和过小的浮窗都不会触发。 |
+| 找不到桌宠 | 右键托盘 → 召回桌宠。 |
 
-音量、界面与桌宠偏好在 `%APPDATA%\Qunxing-Codex\appearance.json`。如需反馈，提供群星面板状态、Windows 与 Codex 版本即可，无须发送聊天记录。
+### 关闭和撤销
+
+- 点面板的 **登录预开 Codex**，关掉预开，保留桌面入口。之前单独开的自动陪伴也会保留。
+- **更多设置 → 取消固定内嵌** 会移除群星创建的桌面入口，并撤销为预开新建的登录启动项。**关闭自动陪伴** 会移除群星的登录启动项。
+- 登录功能共用当前用户「启动」目录下的 `群星 · Codex 自动陪伴.lnk`。卸载时先退出 Codex、取消固定并关闭自动陪伴，再退出群星，删除解压目录。外观、音量和启动偏好保存在 `%APPDATA%\Qunxing-Codex\appearance.json`。
 
 ## 内嵌模式
 
-先保存工作，等任务结束并正常退出 Microsoft Store 版 Codex。右键群星托盘图标，选「试用内嵌壁纸（需重开 Codex）」，阅读提示后确认。该模式仅本次生效，通过权限较高的本机 Electron 私有调试管道启动 Codex，添加内置样式，不开放网络调试端口。
+只在选择了内嵌时，群星才会通过 Windows PowerShell 核对当前用户的商店签名包，并用本机私有调试管道启动原版 Codex。它只为本地聊天页面添加内置样式并核对计算样式，不开放网络调试端口。首次设置后，只有你选择的桌面入口和登录预开会复用这项选择。未固定时还可以在「更多设置」选「仅本次试用内嵌壁纸…」。
 
-新版会核对聊天容器的实际背景样式，无法确认时回到随窗模式。兼容性取决于客户端版本和系统策略。若已核对却仍看不到，可选「切换到随窗壁纸」。调试连接会保留到此次 Codex 退出。
-
-**请先正常退出 Codex，再退出群星。** 在内嵌模式下强制结束群星可能使 Codex 一同退出。
+兼容性取决于应用版本及系统策略。若连接失败，会改用随窗模式。可以右键托盘选「重试内嵌壁纸」，或手动切到随窗。连接会保留至本次 Codex 进程退出。强制结束群星可能使 Codex 一起退出。
 
 [Windows 完整说明](wallpaper/使用说明.txt)
 
@@ -123,10 +127,10 @@ node tests/orbit-preview.cjs
 
 群星是独立的非官方主题，与 OpenAI 和第三方换肤工具没有隶属关系。
 
-[win]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.4.0/Qunxing-Windows-x64.zip
-[arm]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.4.0/Qunxing-Windows-arm64.zip
-[full]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.4.0/Qunxing-Codex.zip
-[linux]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.4.0/Qunxing-Linux-x64.zip
-[sums]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.4.0/SHA256SUMS.txt
-[listen]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.4.0/Qunxing-Star-Preview.html
-[release]: https://github.com/shrikayuki/astra_codex_theme/releases/tag/v4.4.0
+[win]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.5.0/Qunxing-Windows-x64.zip
+[arm]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.5.0/Qunxing-Windows-arm64.zip
+[full]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.5.0/Qunxing-Codex.zip
+[linux]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.5.0/Qunxing-Linux-x64.zip
+[sums]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.5.0/SHA256SUMS.txt
+[listen]: https://github.com/shrikayuki/astra_codex_theme/releases/download/v4.5.0/Qunxing-Star-Preview.html
+[release]: https://github.com/shrikayuki/astra_codex_theme/releases/tag/v4.5.0

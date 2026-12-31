@@ -92,9 +92,10 @@ async function run(){
       assert.equal(await card.locator('a').count(),2);
       assert.match(await card.innerText(),/Qunxing\.exe.*鲜明.*开启自动陪伴/);
       assert.match(await card.innerText(),/前台.*随窗.*54/);
+      assert.match(await card.innerText(),/登录预开并打开 Codex.*Codex · 群星/);
       await card.locator('summary').click();
       const help=await card.locator('details').innerText();
-      for(const term of ['启动','托盘','仅本次','关闭自动陪伴','手动','私有调试管道'])assert(help.includes(term),term);
+      for(const term of ['启动','托盘','仅本次','关闭自动陪伴','手动','私有调试管道','登录预开','只建桌面入口并打开','取消固定内嵌'])assert(help.includes(term),term);
       await card.locator('summary').click();
     };
     await goto(url);

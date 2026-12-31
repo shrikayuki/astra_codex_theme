@@ -43,6 +43,8 @@ type page struct {
 	since                                       time.Time
 	next                                        string
 	ready                                       bool
+	verified                                    bool
+	suspended                                   bool
 	retry                                       int
 	root, node                                  int
 	verifyAt, deadline                          time.Time
@@ -88,22 +90,69 @@ func matchesStyle(m event) bool {
 				return false
 			}
 		case "background-image":
-			image = strings.Contains(prop.Value, imageURL)
+			// The wallpaper is the last layer, behind the two gradients.
+			image = strings.HasSuffix(strings.TrimSpace(prop.Value), imageURL)
 		case "background-size":
-			cover = strings.Contains(prop.Value, "cover")
+			cover = strings.HasSuffix(strings.TrimSpace(prop.Value), "cover")
 		}
 	}
 	return image && cover
 }
 
-func (p *player) retryCheck(t *page) {
-	t.wait = 0
-	if !time.Now().Before(t.deadline) {
-		t.verifyAt = time.Time{}
-		p.report("没有匹配到聊天壁纸，改用随窗模式")
+// Report the state of the current documents only. A second, still loading
+// window must not turn the overlay back on over an already verified chat.
+func (p *player) progress(pending string) {
+	if p.level == "off" {
+		for _, t := range p.pages {
+			if t.sheet != "" && (t.applied != "off" || t.wait != 0) {
+				p.report("正在关闭内嵌样式…")
+				return
+			}
+		}
+		p.report("壁纸已关闭")
 		return
 	}
-	t.verifyAt = time.Now().Add(800 * time.Millisecond)
+	for _, t := range p.pages {
+		if t.verified && t.applied == p.level {
+			mode := map[string]string{"standard": "标准", "bright": "鲜明", "light": "淡雅"}[strings.TrimPrefix(t.applied, "plain-")]
+			p.report("已核对内嵌样式 · " + mode)
+			return
+		}
+	}
+	p.report(pending)
+}
+
+const waitingChat = "正在等待聊天区 · 暂用随窗模式"
+
+func (p *player) retryCheck(t *page) {
+	t.wait = 0
+	// A sign-in screen or project picker can outlive the initial fast
+	// checks. Keep the existing, chat-scoped sheet and retry less often.
+	// A verification, document change or the off setting cancels the timer.
+	now, delay := time.Now(), 800*time.Millisecond
+	if !now.Before(t.deadline) {
+		delay = 5 * time.Second
+		p.progress(waitingChat)
+	}
+	t.verifyAt = now.Add(delay)
+}
+
+func (t *page) checking() bool {
+	return t.next == "DOM.getDocument" || t.next == "DOM.querySelector" || t.next == "CSS.getComputedStyleForNode"
+}
+
+func (p *player) tick(now time.Time) {
+	for _, t := range p.pages {
+		if t.wait == 0 && !t.verifyAt.IsZero() && !now.Before(t.verifyAt) {
+			t.verifyAt = time.Time{}
+			if p.level != "off" && t.applied == p.level && !t.verified && t.ready && t.frame != "" && t.sheet != "" {
+				p.send(t, "DOM.getDocument")
+			}
+		}
+		if t.wait != 0 && now.Sub(t.since) > 12*time.Second {
+			p.failed(t)
+		}
+	}
 }
 
 // The only operations available over the private pipe. No script execution,
@@ -145,7 +194,7 @@ func (p *player) send(t *page, step string) {
 		if t.sheet == "" || session == "" {
 			return
 		}
-		t.verifyAt = time.Time{}
+		t.verified, t.verifyAt = false, time.Time{}
 		t.sending = p.level
 		params = map[string]any{"styleSheetId": t.sheet, "text": cssFor(t.sending)}
 	default:
@@ -181,7 +230,7 @@ func (p *player) refresh(t *page) {
 	}
 	if t.sheet == "" {
 		if p.level == "off" {
-			p.report("壁纸已关闭")
+			p.progress(waitingChat)
 			return
 		}
 		p.send(t, "CSS.createStyleSheet")
@@ -192,9 +241,24 @@ func (p *player) refresh(t *page) {
 func (p *player) change(level string) {
 	switch level {
 	case "off", "light", "standard", "bright", "plain-light", "plain-standard", "plain-bright":
+		changed := p.level != level
 		p.level = level
+		if changed {
+			p.progress("正在更新内嵌样式…")
+		}
 		for _, t := range p.pages {
-			if t.wait == 0 && (!t.ready || t.retry > 2) {
+			if t.suspended {
+				continue
+			}
+			if changed {
+				// Do not wait on a stale read to remove a style. Write replies
+				// stay serialized so a previous level cannot win the race.
+				if t.checking() {
+					t.wait = 0
+				}
+				t.verified, t.verifyAt = false, time.Time{}
+			}
+			if t.wait == 0 && (!t.ready || t.frame == "" || t.retry > 2) {
 				t.retry = 0
 				if t.sheet != "" {
 					p.send(t, "CSS.setStyleSheetText")
@@ -209,6 +273,9 @@ func (p *player) change(level string) {
 }
 
 func (p *player) start(t *page) {
+	if p.level == "off" {
+		return
+	}
 	switch {
 	case t.session == "":
 		p.send(t, "Target.attachToTarget")
@@ -221,7 +288,7 @@ func (p *player) start(t *page) {
 
 func (p *player) failed(t *page) {
 	t.wait = 0
-	if t.next == "DOM.getDocument" || t.next == "DOM.querySelector" || t.next == "CSS.getComputedStyleForNode" {
+	if t.checking() {
 		if p.level != t.applied {
 			p.refresh(t)
 		} else {
@@ -238,7 +305,11 @@ func (p *player) failed(t *page) {
 		p.start(t)
 		return
 	}
-	p.report("此版本未能加载样式，请检查版本或切换浓度重试")
+	if p.level == "off" {
+		p.report("未能确认内嵌样式已关闭，请正常退出 Codex 后重试")
+		return
+	}
+	p.progress("此版本未能加载样式，请检查版本或切换浓度重试")
 }
 
 func (p *player) receive(m event) {
@@ -254,7 +325,7 @@ func (p *player) receive(m event) {
 				continue
 			}
 			t.wait = 0
-			if (t.next == "DOM.getDocument" || t.next == "DOM.querySelector" || t.next == "CSS.getComputedStyleForNode") && p.level != t.applied {
+			if t.checking() && p.level != t.applied {
 				p.refresh(t)
 				return
 			}
@@ -299,10 +370,10 @@ func (p *player) receive(m event) {
 					return
 				}
 				if t.applied == "off" {
-					p.report("壁纸已关闭")
+					p.progress(waitingChat)
 					return
 				}
-				p.report("正在核对聊天区样式…")
+				p.progress("正在核对聊天区样式…")
 				t.deadline = time.Now().Add(12 * time.Second)
 				p.send(t, "DOM.getDocument")
 			case "DOM.getDocument":
@@ -324,8 +395,8 @@ func (p *player) receive(m event) {
 					p.retryCheck(t)
 					return
 				}
-				t.verifyAt = time.Time{}
-				p.report("已核对内嵌样式 · " + map[string]string{"standard": "标准", "bright": "鲜明", "light": "淡雅"}[strings.TrimPrefix(t.applied, "plain-")])
+				t.verified, t.verifyAt = true, time.Time{}
+				p.progress(waitingChat)
 			}
 			return
 		}
@@ -335,19 +406,39 @@ func (p *player) receive(m event) {
 	case "Target.targetCreated", "Target.targetInfoChanged":
 		info := m.Params.TargetInfo
 		if info.Type != "page" || info.TargetID == "" || !mainPage(info.URL) {
+			if t := p.pages[info.TargetID]; t != nil {
+				// A window discovered while off may have left the app before
+				// the user re-enables the theme. Do not attach on its old URL.
+				if t.session == "" {
+					delete(p.pages, t.id)
+				} else {
+					*t = page{id: t.id, session: t.session, ready: t.ready, suspended: true}
+				}
+				p.progress(waitingChat)
+			}
 			return
 		}
-		if p.pages[info.TargetID] == nil && len(p.pages) < 24 {
+		if t := p.pages[info.TargetID]; t != nil {
+			t.suspended = false
+			if t.wait == 0 && t.frame == "" && t.retry <= 2 {
+				// The top frame may have been provisional at first discovery.
+				p.start(t)
+			}
+		} else if len(p.pages) < 24 {
 			t := &page{id: info.TargetID}
 			p.pages[t.id] = t
 			p.start(t)
 		}
 	case "Target.targetDestroyed":
-		delete(p.pages, m.Params.TargetID)
+		if _, ok := p.pages[m.Params.TargetID]; ok {
+			delete(p.pages, m.Params.TargetID)
+			p.progress(waitingChat)
+		}
 	case "Target.detachedFromTarget":
 		for id, t := range p.pages {
 			if t.session != "" && t.session == m.Params.SessionID {
 				delete(p.pages, id)
+				p.progress(waitingChat)
 			}
 		}
 	case "Page.frameNavigated":
@@ -360,11 +451,13 @@ func (p *player) receive(m event) {
 				continue
 			}
 			// Responses from the previous document must not affect the new one.
-			t.frame, t.applied, t.sheet, t.wait, t.retry = "", "", "", 0, 0
-			t.verifyAt = time.Time{}
+			*t = page{id: t.id, session: t.session, ready: true}
+			p.progress(waitingChat)
 			if mainPage(f.URL) && f.ID != "" {
 				t.frame = f.ID
 				p.refresh(t)
+			} else {
+				t.suspended = true
 			}
 		}
 	}
@@ -408,6 +501,17 @@ func readEvents(r io.Reader, done <-chan struct{}, ch chan<- event) {
 }
 func manage(reader io.Reader, writer io.Writer, done <-chan struct{}, levels <-chan string, report func(string)) {
 	p := &player{out: writer, report: report, pages: make(map[string]*page), level: "standard"}
+	// The UI queues the persisted preference before starting the session.
+	// Consume it before discovery, including when the user disabled the art.
+	select {
+	case level, ok := <-levels:
+		if ok {
+			p.change(level)
+		} else {
+			levels = nil
+		}
+	default:
+	}
 	ch := make(chan event, 32)
 	go readEvents(reader, done, ch)
 	p.send(&page{}, "Target.setDiscoverTargets")
@@ -437,20 +541,12 @@ func manage(reader io.Reader, writer io.Writer, done <-chan struct{}, levels <-c
 			p.receive(m)
 		case now := <-tick.C:
 			if !initial.IsZero() && now.Sub(initial) > 22*time.Second {
-				if len(p.pages) == 0 {
-					report("未检测到主界面，请检查是否已完全退出旧版 Codex")
+				if len(p.pages) == 0 && p.level != "off" {
+					p.progress("正在等待 Codex 主界面 · 暂用随窗模式")
 				}
 				initial = time.Time{}
 			}
-			for _, t := range p.pages {
-				if t.wait == 0 && !t.verifyAt.IsZero() && now.After(t.verifyAt) {
-					t.verifyAt = time.Time{}
-					p.send(t, "DOM.getDocument")
-				}
-				if t.wait != 0 && now.Sub(t.since) > 12*time.Second {
-					p.failed(t)
-				}
-			}
+			p.tick(now)
 		}
 	}
 }

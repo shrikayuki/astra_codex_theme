@@ -1,7 +1,7 @@
 package main
 
-// The normal mode follows the original window. The optional in-app mode
-// is available only through an explicit action in the tray menu.
+// Passive companionship remains the default. The panel can also remember an
+// explicit choice to open the Store-signed app with the built-in star theme.
 import (
 	"bytes"
 	"image/jpeg"
@@ -20,8 +20,9 @@ const (
 	uiTitle     = "群星 · Codex 自动陪伴"
 	uiTrayEvent = 0x8001
 	uiRecall    = 0x8002
+	uiOpenStars = 0x8003
 	uiWidth     = 548
-	uiHeight    = 526
+	uiHeight    = 582
 	// GDI COLORREF values are BGR.
 	uiNight = 0x26180f
 	uiText  = 0xfff7f3
@@ -103,27 +104,32 @@ type uiPanel struct {
 	hwnd, instance, icon, brush, taskbarCreated uintptr
 	dpi                                         int
 	titleFont, bodyFont, labelFont              uintptr
-	buttons                                     [9]uintptr
+	buttons                                     [14]uintptr
+	setupLines                                  [6]uintptr
+	setup                                       bool
 	lines                                       [4]uintptr
 	pixels                                      []byte
 	width, height                               int
 	tray                                        bool
 	enabled, native, confirmed, quiet, inMenu   bool
-	shortcut                                    shortcutMode
+	shortcut, desktop                           shortcutMode
+	desktopPath                                 string
+	confirming                                  bool
+	startedFrom                                 launchSource
 	appPath, linkPath, feedback, lastSeen       string
 	prefs                                       preferences
 	track                                       tracker
 	sky                                         overlay
 	pet                                         *petWindow
 	tickRate                                    uintptr
-	lastShown                                   time.Time
+	lastShown, firstWindowBy                    time.Time
 	lastFailure                                 string
 
 	choice int
 	result chan uiStart
 	child  *childProcess
 	levels chan string
-	status atomic.Pointer[string]
+	status *atomic.Pointer[string]
 }
 
 var panel = uiPanel{choice: 1, levels: make(chan string, 1)}
@@ -186,19 +192,27 @@ func (p *uiPanel) paint() {
 	}
 	label(28, p.labelFont, uiLilac, "Q U N X I N G   /   C O D E X")
 	label(59, p.titleFont, uiText, "月上群星")
-	label(111, p.bodyFont, uiText, "星轨界面  ·  54 个动作  ·  8 种音效")
-	label(190, p.labelFont, uiLilac, "壁纸浓度")
+	label(111, p.bodyFont, uiText, "完整星轨  ·  54 个动作  ·  8 种音效")
+	if p.setup {
+		label(190, p.labelFont, uiLilac, "固定完整星轨   /   选择打开方式")
+	} else {
+		label(190, p.labelFont, uiLilac, "壁纸浓度")
+	}
 }
 
 func (p *uiPanel) drawButton(i int, item *uiItem) {
 	caption := p.buttonLabel(i)
 	bg, fg := uintptr(0x453026), uintptr(uiText)
-	if i == 7 && !p.prefs.PlainSky {
+	if i == 12 {
+		bg, fg = 0xf3ddad, uiNight
+	} else if i == 10 && p.preopen() {
+		bg, fg = 0xf3ddad, uiNight
+	} else if i == 7 && !p.prefs.PlainSky {
 		bg, fg = 0x543334, 0xffe2d2
 	} else if i == 8 && p.prefs.Sound > 0 {
 		bg, fg = 0x493725, 0xffefab
 	}
-	if i == p.choice || i == 5 {
+	if i == p.choice || i == 9 || i == 11 {
 		bg, fg = uiLilac, uiNight
 	}
 	if item.state&1 != 0 {
@@ -242,6 +256,18 @@ func (p *uiPanel) buttonLabel(i int) string {
 		return "星轨界面   ·   开"
 	case i == 8:
 		return "互动音效   ·   " + soundLabels[p.prefs.Sound]
+	case i == 9:
+		return p.starLabel()
+	case i == 11:
+		return "登录预开并打开 Codex"
+	case i == 12:
+		return "只建桌面入口并打开"
+	case i == 13:
+		return "返回，不更改设置"
+	case i == 10 && p.preopen():
+		return "登录预开 Codex   ·   开"
+	case i == 10:
+		return "登录预开 Codex   ·   关"
 	case p.shortcut == linked:
 		return "收起到托盘"
 	default:
@@ -256,30 +282,48 @@ func (p *uiPanel) createControls() bool {
 	}
 	p.titleFont, p.bodyFont, p.labelFont = p.font(34, 700), p.font(14, 400), p.font(15, 600)
 	for i := range p.lines {
-		line := create("STATIC", "", 0x80|0x4000, uintptr(30+i), 28, []int{336, 363, 393, 418}[i], 492, 22)
+		line := create("STATIC", "", 0x80|0x4000, uintptr(30+i), 28, []int{391, 417, 447, 472}[i], 492, 22)
 		if line == 0 {
 			return false
 		}
 		uiUser.NewProc("SendMessageW").Call(line, 0x30, p.bodyFont, 0)
 		p.lines[i] = line
 	}
+	for i, row := range setupText {
+		label := create("STATIC", row, 0x80|0x4000, uintptr(40+i), 28, []int{226, 250, 342, 434, 458, 482}[i], 492, 22)
+		if label == 0 {
+			return false
+		}
+		uiUser.NewProc("SendMessageW").Call(label, 0x30, p.bodyFont, 0)
+		uiUser.NewProc("ShowWindow").Call(label, 0)
+		p.setupLines[i] = label
+	}
 	for i := range p.buttons {
 		x, y, w, h := 28+i*126, 222, 114, 38
 		switch i {
 		case 4:
-			x, y, w, h = 28, 457, 132, 43
-		case 5:
-			x, y, w, h = 172, 457, 226, 43
+			x, y, w, h = 28, 513, 132, 43
+		case 9:
+			x, y, w, h = 172, 513, 226, 43
 		case 6:
-			x, y, w, h = 410, 457, 110, 43
+			x, y, w, h = 410, 513, 110, 43
 		case 7, 8:
 			x, y, w, h = 28+(i-7)*252, 276, 240, 39
+		case 5:
+			x, y, w, h = 28, 330, 240, 41
+		case 10:
+			x, y, w, h = 280, 330, 240, 41
+		case 11, 12, 13:
+			x, y, w, h = 28, []int{282, 375, 521}[i-11], 492, 41
 		}
 		b := create("BUTTON", p.buttonLabel(i), 0x1000b, uintptr(10+i), x, y, w, h)
 		if b == 0 {
 			return false
 		}
 		p.buttons[i] = b
+		if i >= 11 {
+			uiUser.NewProc("ShowWindow").Call(b, 0)
+		}
 	}
 	p.refreshText()
 	return true
@@ -288,38 +332,22 @@ func uiSet(hwnd uintptr, text string) {
 	uiUser.NewProc("SetWindowTextW").Call(hwnd, uintptr(unsafe.Pointer(uiString(text))))
 }
 func (p *uiPanel) refreshText() {
-	intro, detail := "照常打开 Codex 就能看到龙娘。点「互动音效」可切换音量。", "壁纸使用可穿透的随窗图层，切到其他应用时自动收起。"
-	tip, action := "「开启自动陪伴」会在当前用户的启动文件夹添加快捷方式。", "下次登录时群星会在托盘等待。请保留解压目录。"
+	intro, detail := "想让完整星轨跟着 Codex 打开？首次选择「固定完整星轨」。", "只需要随窗壁纸和桌宠，可选「仅本次」或「开启自动陪伴」。"
+	tip, action := p.launchLines()
 	if p.enabled {
-		intro = "随窗陪伴已就绪 · 点原来的 Codex 图标即可"
-		if p.lastSeen != "" {
-			detail = p.lastSeen
-		} else {
-			detail = "等待 Codex 主窗口。窗口置于前台后会自动显示。"
-		}
-		if p.lastFailure != "" {
-			detail = p.lastFailure
-		}
-	}
-	if p.shortcut == linked {
-		tip = "已添加登录启动快捷方式 · 右键托盘可以调整或退出。"
-		action = "关闭自动陪伴会移除群星快捷方式，不影响 Codex。"
-	}
-	if p.shortcut == previousLocation {
-		tip = "检测到旧目录的群星快捷方式。开启后会更新到当前目录。"
+		intro = "随窗陪伴已就绪 · 直接打开或切回原版 Codex。"
+		detail = p.currentStatus()
 	}
 	if p.result != nil {
-		intro = "正在启动内嵌模式…"
+		intro, detail = "正在核对商店版 Codex 并启动内嵌模式…", "已运行的 Codex 会保持原状，不会关闭你的任务。"
 	}
 	if p.child != nil {
-		intro = p.feedback
-		tip = "内嵌模式通过本机私有调试管道加载聊天背景。"
-		action = "请勿强制结束群星，连接断开可能使 Codex 一同退出。"
+		intro, detail = "本次已通过群星打开原版 Codex · 请先退出 Codex 再退出群星。", p.currentStatus()
 	}
 	for i, text := range []string{intro, detail, tip, action} {
 		uiSet(p.lines[i], text)
 	}
-	for _, i := range []int{4, 5, 6, 7, 8} {
+	for _, i := range []int{4, 5, 6, 7, 8, 9, 10} {
 		uiSet(p.buttons[i], p.buttonLabel(i))
 		uiUser.NewProc("InvalidateRect").Call(p.buttons[i], 0, 0)
 	}
@@ -332,9 +360,17 @@ func (p *uiPanel) restore() {
 	p.refreshText()
 	uiUser.NewProc("ShowWindow").Call(p.hwnd, 9)
 	uiUser.NewProc("SetForegroundWindow").Call(p.hwnd)
-	uiUser.NewProc("SetFocus").Call(p.buttons[5])
+	index := 9
+	if p.setup {
+		index = 13
+	}
+	uiUser.NewProc("SetFocus").Call(p.buttons[index])
 }
 func (p *uiPanel) close() {
+	if p.setup {
+		p.setupVisible(false)
+		return
+	}
 	if p.result != nil {
 		return
 	}
@@ -371,8 +407,12 @@ func (p *uiPanel) installTray() {
 }
 
 func (p *uiPanel) readStart() {
-	p.linkPath = ""
-	p.shortcut = unlinked
+	p.linkPath, p.desktopPath = "", ""
+	p.shortcut, p.desktop = unlinked, unlinked
+	if path, err := desktopShortcutPath(); err == nil {
+		p.desktopPath = path
+		p.desktop, _ = readDesktopShortcut(path, p.appPath)
+	}
 	if path, err := shortcutPath(); err == nil {
 		p.linkPath = path
 		p.shortcut, _ = readShortcut(path, p.appPath)
@@ -383,6 +423,14 @@ func (p *uiPanel) setFollow(enable bool) bool {
 	if p.linkPath == "" {
 		p.notice(errShortcut.Error())
 		return false
+	}
+	if p.prefs.Launch == loginStars && (!enable || p.shortcut != linked) {
+		next := p.prefs.withLaunch(desktopStars, false)
+		if !next.save() {
+			p.notice(errLaunchSave.Error())
+			return false
+		}
+		p.prefs = next
 	}
 	if err := updateShortcut(p.linkPath, p.appPath, enable); err != nil {
 		p.notice(err.Error())
@@ -413,6 +461,22 @@ func (p *uiPanel) activate() {
 	p.close()
 }
 func (p *uiPanel) action(index int) {
+	if p.result != nil || p.confirming {
+		return
+	}
+	if p.setup {
+		if index < 11 {
+			return
+		}
+		p.setupVisible(false)
+		if index == 11 {
+			p.configureLaunch(loginStars, true)
+		}
+		if index == 12 {
+			p.configureLaunch(desktopStars, true)
+		}
+		return
+	}
 	switch {
 	case index < 4:
 		p.choose(index)
@@ -434,6 +498,10 @@ func (p *uiPanel) action(index int) {
 	case index == 8:
 		p.menuChoice(uintptr(40 + (p.prefs.Sound+1)%len(soundLabels)))
 		p.refreshText()
+	case index == 9:
+		p.pinOrOpen()
+	case index == 10:
+		p.togglePreopen()
 	}
 }
 
@@ -478,72 +546,40 @@ func (p *uiPanel) choose(i int) {
 	}
 }
 
-// This is never used on sign-in or for an ordinary Codex launch.
-func (p *uiPanel) launch() {
-	if p.result != nil || p.child != nil {
-		return
-	}
-	msg := "仅本次尝试把图片放进聊天内容下方。请先完全退出商店版 Codex。\n\n群星将用权限较高的本机 Electron 私有调试管道启动 Codex，写入内置 CSS 并核对聊天容器的样式。不会开放网络端口。\n\n运行时请勿强行结束群星，否则 Codex 可能随之退出。确认启动？"
-	yes, _, _ := uiUser.NewProc("MessageBoxW").Call(p.hwnd, uintptr(unsafe.Pointer(uiString(msg))), uintptr(unsafe.Pointer(uiString(uiTitle))), 0x124)
-	if yes != 6 {
-		return
-	}
-	if p.choice == 3 {
-		p.choose(1)
-	}
-	queue := make(chan uiStart, 1)
-	p.result = queue
-	p.refreshText()
-	go func() { child, err := launchCodex(); queue <- uiStart{child, err} }()
-}
 func (p *uiPanel) pollSession() {
 	select {
 	case reply := <-p.result:
 		p.result = nil
 		if reply.err != nil {
-			p.restore()
-			p.notice(reply.err.Error())
+			p.launchFailed(reply.err)
 			return
 		}
 		c := reply.child
 		p.child = c
+		p.firstWindowBy = time.Now().Add(8 * time.Second)
 		p.feedback = "正在等待聊天页面，期间使用随窗模式"
 		p.native, p.confirmed = true, false
 		p.levels = make(chan string, 1)
 		p.sendLevel(uiModes[p.choice])
-		go manage(c.reader, c.writer, c.done, p.levels, func(text string) { p.status.Store(&text) })
+		status := new(atomic.Pointer[string])
+		p.status = status
+		go manage(c.reader, c.writer, c.done, p.levels, func(text string) { status.Store(&text) })
 		p.activate()
 	default:
 	}
-	if p.child == nil {
-		return
-	}
-	select {
-	case <-p.child.done:
-		p.child.reader.Close()
-		p.child.writer.Close()
-		p.child = nil
-		p.native, p.confirmed = false, false
-		p.status.Store(nil)
-		p.feedback = ""
+	if p.retireChild() {
 		p.refreshText()
-		return
-	default:
 	}
-	if text := p.status.Swap(nil); text != nil && p.native {
-		p.feedback = *text
-		p.confirmed = strings.HasPrefix(*text, "已核对内嵌样式")
-		if !p.confirmed && !strings.HasPrefix(*text, "正在") && *text != "壁纸已关闭" {
-			p.native = false
-			p.sendLevel("off")
-			p.feedback = "内嵌样式未确认 · 已切换到随窗模式"
+	if p.status != nil {
+		if text := p.status.Swap(nil); text != nil && p.native {
+			p.acceptStatus(*text)
+			p.refreshText()
 		}
-		p.refreshText()
 	}
 }
 func (p *uiPanel) poll() {
 	p.pollSession()
-	if p.inMenu {
+	if p.inMenu || p.confirming {
 		return
 	}
 	now := time.Now()
@@ -577,7 +613,9 @@ func (p *uiPanel) poll() {
 	if ok && (!showSky || p.sky.shown) && (!showPet || p.pet.visible()) {
 		if p.lastSeen == "" || now.Sub(p.lastShown) > time.Second {
 			p.lastShown = now
-			p.lastFailure = ""
+			if strings.HasPrefix(p.lastFailure, "随窗图层") || strings.HasPrefix(p.lastFailure, "桌宠未能") {
+				p.lastFailure = ""
+			}
 			p.lastSeen = now.Format("15:04:05") + "  已识别 Codex"
 			if p.sky.shown {
 				p.lastSeen += "  ·  随窗壁纸已绘制"
@@ -618,7 +656,9 @@ func uiProc(window uintptr, code uint32, w, l uintptr) uintptr {
 		return 1
 	case 0x138: // WM_CTLCOLORSTATIC
 		color := uintptr(uiText)
-		if l == p.lines[2] || l == p.lines[3] {
+		if l == p.setupLines[4] || l == p.setupLines[5] {
+			color = uiLilac
+		} else if l == p.lines[2] || l == p.lines[3] {
 			color = 0xd2bef8
 		}
 		uiGDI.NewProc("SetBkColor").Call(w, uiNight)
@@ -634,6 +674,11 @@ func uiProc(window uintptr, code uint32, w, l uintptr) uintptr {
 	case 0x111: // WM_COMMAND from a panel button, BN_CLICKED only
 		if w >= 10 && w < 10+uintptr(len(p.buttons)) && l != 0 && l == p.buttons[w-10] {
 			p.action(int(w - 10))
+		}
+		return 0
+	case uiOpenStars:
+		if !p.confirming && !p.inMenu && !p.setup {
+			p.requestStars(fromDesktop)
 		}
 		return 0
 	case uiRecall:
@@ -684,7 +729,8 @@ func (p *uiPanel) open() bool {
 	p.readStart()
 	p.prefs = loadPreferences()
 	p.choice = p.prefs.Level
-	p.quiet = len(os.Args) == 2 && os.Args[1] == followArgument
+	origin := launchOrigin(os.Args)
+	p.quiet = origin == fromLogin || (origin == fromDesktop && p.pinned())
 	p.enabled = p.shortcut == linked || p.quiet
 	p.dpi = 96
 	if dpi := uiUser.NewProc("GetDpiForSystem"); dpi.Find() == nil {
@@ -745,6 +791,9 @@ func (p *uiPanel) open() bool {
 	if !p.quiet || !p.tray {
 		p.restore()
 	}
+	if origin == fromDesktop || origin == fromLogin {
+		p.requestStars(origin)
+	}
 	return true
 }
 
@@ -794,14 +843,24 @@ func main() {
 	if handle != 0 {
 		defer syscall.CloseHandle(syscall.Handle(handle))
 		if status == syscall.ERROR_ALREADY_EXISTS {
-			if len(os.Args) == 2 && os.Args[1] == followArgument {
+			origin := launchOrigin(os.Args)
+			if origin == fromLogin {
 				return
 			}
 			for range 16 {
 				hwnd, _, _ := uiUser.NewProc("FindWindowW").Call(uintptr(unsafe.Pointer(uiString(uiClass))), uintptr(unsafe.Pointer(uiString(uiTitle))))
 				if hwnd != 0 {
-					uiUser.NewProc("PostMessageW").Call(hwnd, uiRecall, 0, 0)
-					uiUser.NewProc("SetForegroundWindow").Call(hwnd)
+					if !sameCompanion(hwnd) {
+						uiUser.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(uiString("另一个目录的群星仍在运行。请先从托盘退出旧版群星，再双击新版。若正在使用内嵌模式，请先保存工作并正常退出 Codex。"))), uintptr(unsafe.Pointer(uiString(uiTitle))), 0x30)
+						return
+					}
+					command := uintptr(uiRecall)
+					if origin == fromDesktop {
+						command = uiOpenStars
+					} else {
+						uiUser.NewProc("SetForegroundWindow").Call(hwnd)
+					}
+					uiUser.NewProc("PostMessageW").Call(hwnd, command, 0, 0)
 					return
 				}
 				time.Sleep(50 * time.Millisecond)

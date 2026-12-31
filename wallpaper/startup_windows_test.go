@@ -11,7 +11,7 @@ import (
 	"unsafe"
 )
 
-// Never look up the user's Startup directory in tests. Both the links and
+// Never look up the user's Desktop or Startup folder in tests. The links and
 // their inert targets live under t.TempDir, with a separate mock Temp folder.
 func shortcutSandbox(t *testing.T) (root, path string) {
 	t.Helper()
@@ -68,20 +68,32 @@ func TestStartupLocation(t *testing.T) {
 }
 
 func TestStartupShortcut(t *testing.T) {
+	testShortcut(t, shortcutName, updateShortcut, readShortcut)
+}
+
+func TestDesktopShortcut(t *testing.T) {
+	if desktopShortcutName != "Codex · 群星.lnk" || openArgument != "--open-codex" || desktopLink.folder != 16 {
+		t.Fatal("unexpected desktop launcher")
+	}
+	testShortcut(t, desktopShortcutName, updateDesktopShortcut, readDesktopShortcut)
+}
+
+func testShortcut(t *testing.T, name string, update func(string, string, bool) error, read func(string, string) (shortcutMode, error)) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	root, link := shortcutSandbox(t)
+	root, startup := shortcutSandbox(t)
+	link := filepath.Join(filepath.Dir(startup), name)
 	first := shortcutTarget(t, root, "first version", "Qunxing.exe")
 	second := shortcutTarget(t, root, "群星 新版", "Qunxing.exe")
 	check := func(exe string, want shortcutMode) {
 		t.Helper()
-		if got, err := readShortcut(link, exe); err != nil || got != want {
+		if got, err := read(link, exe); err != nil || got != want {
 			t.Fatalf("shortcut state %d, want %d (%v)", got, want, err)
 		}
 	}
 	set := func(exe string, on bool) {
 		t.Helper()
-		if err := updateShortcut(link, exe, on); err != nil {
+		if err := update(link, exe, on); err != nil {
 			t.Fatalf("enable=%t: %v", on, err)
 		}
 	}
@@ -113,9 +125,18 @@ func TestStartupShortcut(t *testing.T) {
 }
 
 func TestStartupProtectUnrelated(t *testing.T) {
+	testProtectUnrelated(t, startupLink, updateShortcut, errShortcutOther)
+}
+
+func TestDesktopProtectUnrelated(t *testing.T) {
+	testProtectUnrelated(t, desktopLink, updateDesktopShortcut, errDesktopShortcutOther)
+}
+
+func testProtectUnrelated(t *testing.T, spec shortcutSpec, update func(string, string, bool) error, conflict error) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	root, path := shortcutSandbox(t)
+	root, startup := shortcutSandbox(t)
+	path := filepath.Join(filepath.Dir(startup), spec.name)
 	exe := shortcutTarget(t, root, "tools", "Qunxing.exe")
 	other := shortcutTarget(t, root, "tools", "Other.exe")
 	protected := func() {
@@ -125,7 +146,7 @@ func TestStartupProtectUnrelated(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, enable := range []bool{true, false} {
-			if err := updateShortcut(path, exe, enable); err != errShortcutOther {
+			if err := update(path, exe, enable); err != conflict {
 				t.Fatalf("unrelated file: enable=%v, err=%v", enable, err)
 			}
 			after, err := os.ReadFile(path)
@@ -145,9 +166,9 @@ func TestStartupProtectUnrelated(t *testing.T) {
 	}
 	// Also test valid Shell links with just one mismatching ownership marker.
 	for _, c := range []struct{ target, description, args string }{
-		{exe, "Other shortcut", followArgument},
-		{exe, shortcutMark, "--unrelated"},
-		{other, shortcutMark, followArgument},
+		{exe, "Other shortcut", spec.argument},
+		{exe, spec.mark, spec.argument + " --unrelated"},
+		{other, spec.mark, spec.argument},
 	} {
 		err := shellLink(func(link, file *shellObject) error {
 			for _, part := range []struct {
@@ -173,10 +194,73 @@ func TestStartupProtectUnrelated(t *testing.T) {
 	if err := os.Mkdir(path, 0700); err != nil {
 		t.Fatal(err)
 	}
-	if err := updateShortcut(path, exe, false); err != errShortcutOther {
+	if err := update(path, exe, false); err != conflict {
 		t.Fatal("conflicting directory not protected", err)
 	}
 	if st, err := os.Stat(path); err != nil || !st.IsDir() {
 		t.Fatal("conflicting directory lost")
+	}
+}
+
+func TestDesktopIndependentOfStartup(t *testing.T) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	root, startup := shortcutSandbox(t)
+	desktop := filepath.Join(filepath.Dir(startup), desktopShortcutName)
+	exe := shortcutTarget(t, root, "群星 · 4.5", "Qunxing.exe")
+	if err := updateShortcut(startup, exe, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := updateDesktopShortcut(desktop, exe, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := readShortcut(desktop, exe); err != errShortcutOther {
+		t.Fatal("startup accepted a desktop launch", err)
+	}
+	if _, err := readDesktopShortcut(startup, exe); err != errDesktopShortcutOther {
+		t.Fatal("desktop accepted the login companion", err)
+	}
+	for _, enable := range []bool{true, false} {
+		if updateShortcut(desktop, exe, enable) == nil || updateDesktopShortcut(startup, exe, enable) == nil {
+			t.Fatal("changed the wrong entry")
+		}
+	}
+	if err := updateDesktopShortcut(desktop, exe, false); err != nil {
+		t.Fatal(err)
+	}
+	if mode, err := readShortcut(startup, exe); err != nil || mode != linked {
+		t.Fatal("desktop removal damaged the login companion", err)
+	}
+	// Renaming a real Startup link to the launcher's filename does not
+	// transfer ownership. The command and description must match too.
+	if err := os.Rename(startup, desktop); err != nil {
+		t.Fatal(err)
+	}
+	for _, on := range []bool{true, false} {
+		if err := updateDesktopShortcut(desktop, exe, on); err != errDesktopShortcutOther {
+			t.Fatal("renamed startup link not protected", err)
+		}
+	}
+	if mode, err := readShortcut(desktop, exe); err != nil || mode != linked {
+		t.Fatal("renamed startup link damaged", err)
+	}
+}
+
+func TestDesktopUnavailable(t *testing.T) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	root, startup := shortcutSandbox(t)
+	desktop := filepath.Join(filepath.Dir(startup), desktopShortcutName)
+	exe := shortcutTarget(t, root, "fixed", "Qunxing.exe")
+	if err := updateDesktopShortcut(desktop, filepath.Join(os.TempDir(), "Qunxing.exe"), true); err != errDesktopLocation {
+		t.Fatal("temporary target accepted", err)
+	}
+	for _, path := range []string{"", desktopShortcutName, filepath.Join(root, "missing", desktopShortcutName), filepath.Join(root, "Codex.lnk")} {
+		if err := updateDesktopShortcut(path, exe, true); err != errDesktopShortcut {
+			t.Fatal("bad desktop path did not show the desktop error", err)
+		}
+	}
+	if _, err := os.Lstat(filepath.Join(root, "missing")); !os.IsNotExist(err) {
+		t.Fatal("a missing desktop was created")
 	}
 }
